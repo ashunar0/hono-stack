@@ -1,0 +1,35 @@
+{
+  "name": "@ashunar0/hono-stack-icons",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "check": "tsc",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@lucide/icons": "^1.0.1",
+    "hono": "^5.0.0"
+  },
+  "devDependencies": {
+    "@lucide/icons": "1.93.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "happy-dom": "^21.0.4",
+    "hono": "^5.0.3",
+    "lucide-react": "1.93.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.0.2",
+    "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",
+    "vitest": "5.0.5"
+  }
+}

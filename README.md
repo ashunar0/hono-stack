@@ -13,6 +13,7 @@ pnpm add github:ashunar0/hono-stack#<タグ>&path:/packages/<パッケージ>
 | パッケージ | 中身 |
 |---|---|
 | [`packages/content`](./packages/content)（`@ashunar0/hono-stack-content`） | Markdown と MDX を HTML にする remark / rehype プラグインの組、コードの色付け、見出しの取り出し |
+| [`packages/icons`](./packages/icons)（`@ashunar0/hono-stack-icons`） | lucide のアイコン（`@lucide/icons` のデータ）を Hono JSX の `<svg>` にする部品 |
 
 ## 開発
 
