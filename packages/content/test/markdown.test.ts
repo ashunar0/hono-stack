@@ -76,6 +76,26 @@ describe("プラグイン", () => {
 		expect(html).toContain('<div class="tweet-embed" data-tweet-url="https://x.com/hono/status/123">');
 	});
 
+	test("classNames で、カードと埋め込みの class 名を変えられる", async () => {
+		const custom = createMarkdownProcessor({
+			shiki: false,
+			remarkPlugins: [
+				[
+					remarkLinkCard,
+					{
+						previewLink: async (url: string) => ({ url, title: "題", host: "example.com", favicon: "/f.png" }),
+						classNames: { card: "lesson-card", tweet: "lesson-tweet" },
+					},
+				],
+			],
+		});
+		const { html } = await custom.render("https://example.com/a\n\nhttps://x.com/hono/status/123\n");
+		expect(html).toContain('<a class="lesson-card" href="https://example.com/a"');
+		expect(html).toContain('<p class="lesson-card__title">題</p>');
+		expect(html).toContain('<div class="lesson-tweet" data-tweet-url="https://x.com/hono/status/123">');
+		expect(html).not.toContain("link-card");
+	});
+
 	test("title の付いた単独の画像を figure にし、相対パスの画像を差し替える", async () => {
 		const { html } = await processor.render('![会場](./a.png "朝の会場")\n');
 		expect(html).toBe(

@@ -108,10 +108,18 @@ export type LinkPreview = {
 export type LinkCardOptions = {
 	/** URL だけの段落に出すカードの中身。undefined なら普通のリンクのまま残す。 */
 	previewLink: (url: string) => Promise<LinkPreview | undefined>;
+	/** 出力する HTML の class 名。省略すると link-card と tweet-embed。 */
+	classNames?: LinkCardClassNames;
 };
 
 /**
- * URL だけの段落をリンクカード（a.link-card）に、X の投稿の URL を埋め込み（div.tweet-embed）にする remark プラグイン。
+ * card はカードの a の class。中の要素は `${card}__text` のように、これに __ を付けた名前になる。
+ * tweet は X の埋め込みを包む div の class。
+ */
+export type LinkCardClassNames = { card?: string; tweet?: string };
+
+/**
+ * URL だけの段落をリンクカード（既定は a.link-card）に、X の投稿の URL を埋め込み（既定は div.tweet-embed）にする remark プラグイン。
  * 見た目の CSS と、X の埋め込みを動かす widgets.js は使う側で読み込む。
  */
 export function remarkLinkCard(options: LinkCardOptions): (tree: MdastRoot) => Promise<void>;

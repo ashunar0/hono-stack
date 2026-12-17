@@ -34,6 +34,7 @@ export type Checks = [
 	Check<Same<Entry.MdxOptions, Options.MdxOptions>>,
 	Check<Same<Entry.LinkPreview, LinkCard.LinkPreview>>,
 	Check<Same<Entry.LinkCardOptions, LinkCard.LinkCardOptions>>,
+	Check<Same<Entry.LinkCardClassNames, LinkCard.LinkCardClassNames>>,
 	Check<Same<Entry.ResolvedImage, LocalImage.ResolvedImage>>,
 	Check<Same<Entry.LocalImageOptions, LocalImage.LocalImageOptions>>,
 ];

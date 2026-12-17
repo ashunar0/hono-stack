@@ -16,6 +16,14 @@
  * @typedef {object} LinkCardOptions
  * @property {(url: string) => Promise<LinkPreview | undefined>} previewLink
  *   URL だけの段落に出すカードの中身。undefined なら普通のリンクのまま残す。
+ * @property {LinkCardClassNames} [classNames]
+ *   出力する HTML の class 名。省略すると link-card と tweet-embed。
+ */
+
+/**
+ * card はカードの a の class。中の要素は `${card}__text` のように、これに __ を付けた名前になる。
+ * tweet は X の埋め込みを包む div の class。
+ * @typedef {{ card?: string; tweet?: string }} LinkCardClassNames
  */
 
 /**
@@ -75,43 +83,51 @@ function tweetIdOf(url) {
  * 素の blockquote のままでも普通のリンクとして読めるので、
  * スクリプトが落ちてもリンク切れにはならない。
  */
-/** @param {string} url */
-function renderTweet(url) {
-	return `<div class="tweet-embed" data-tweet-url="${escapeHtml(url)}">
+/**
+ * @param {string} url
+ * @param {string} tweetClass
+ */
+function renderTweet(url, tweetClass) {
+	return `<div class="${escapeHtml(tweetClass)}" data-tweet-url="${escapeHtml(url)}">
   <blockquote class="twitter-tweet"><a href="${escapeHtml(url)}">${escapeHtml(url)}</a></blockquote>
 </div>`;
 }
 
-/** @param {LinkPreview} preview */
-function renderCard(preview) {
+/**
+ * @param {LinkPreview} preview
+ * @param {string} cardClass
+ */
+function renderCard(preview, cardClass) {
 	const { url, title, description, image, host, favicon } = preview;
+	const c = escapeHtml(cardClass);
 
 	// 画像は相手のサーバーから読むので、遅延読み込みと参照元の秘匿だけ付けておく
 	const thumbnail = image
-		? `<div class="link-card__image"><img src="${escapeHtml(image)}" alt="" loading="lazy" referrerpolicy="no-referrer" /></div>`
+		? `<div class="${c}__image"><img src="${escapeHtml(image)}" alt="" loading="lazy" referrerpolicy="no-referrer" /></div>`
 		: "";
 
 	const summary = description
-		? `<p class="link-card__description">${escapeHtml(description)}</p>`
+		? `<p class="${c}__description">${escapeHtml(description)}</p>`
 		: "";
 
-	return `<a class="link-card" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">
-  <div class="link-card__text">
-    <p class="link-card__title">${escapeHtml(title)}</p>
+	return `<a class="${c}" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">
+  <div class="${c}__text">
+    <p class="${c}__title">${escapeHtml(title)}</p>
     ${summary}
-    <p class="link-card__host"><img src="${escapeHtml(favicon)}" alt="" loading="lazy" /><span>${escapeHtml(host)}</span></p>
+    <p class="${c}__host"><img src="${escapeHtml(favicon)}" alt="" loading="lazy" /><span>${escapeHtml(host)}</span></p>
   </div>
   ${thumbnail}
 </a>`;
 }
 
 /**
- * URL だけの段落をリンクカード（a.link-card）に、X の投稿の URL を埋め込み（div.tweet-embed）にする。
+ * URL だけの段落をリンクカード（既定は a.link-card）に、X の投稿の URL を埋め込み（既定は div.tweet-embed）にする。
  * 見た目の CSS と、X の埋め込みを動かす widgets.js は使う側で読み込む。
  *
  * @param {LinkCardOptions} options
  */
-export function remarkLinkCard({ previewLink }) {
+export function remarkLinkCard({ previewLink, classNames = {} }) {
+	const { card = "link-card", tweet = "tweet-embed" } = classNames;
 	/** @param {Node} tree */
 	return async (tree) => {
 		/** @type {{ node: Node; url: string }[]} */
@@ -126,7 +142,7 @@ export function remarkLinkCard({ previewLink }) {
 			// そもそも埋め込みに必要なのは URL だけ。
 			if (tweetIdOf(url)) {
 				node.type = "html";
-				node.value = renderTweet(url);
+				node.value = renderTweet(url, tweet);
 				delete node.children;
 				continue;
 			}
@@ -146,7 +162,7 @@ export function remarkLinkCard({ previewLink }) {
 			if (!preview) return;
 
 			node.type = "html";
-			node.value = renderCard(preview);
+			node.value = renderCard(preview, card);
 			delete node.children;
 		});
 	};

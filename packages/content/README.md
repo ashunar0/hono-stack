@@ -107,7 +107,7 @@ createMarkdownProcessor({
 | `mdxOptions` | MDX の compile に渡す設定を作る |
 | `contentPlugins` | remark-rehype の前と後に並べるプラグインの組。`createMarkdownProcessor` と `mdxOptions` が使う |
 | `remarkLinkCard`・`remarkFigure`・`rehypeLocalImage`・`lineMarks` | 上の「プラグイン」 |
-| 型 | `ContentPluginOptions`、`ContentPlugins`、`MarkdownHeading`、`ShikiConfig`、`MdxOptions`、`LinkCardOptions`、`LinkPreview`、`LocalImageOptions`、`ResolvedImage` |
+| 型 | `ContentPluginOptions`、`ContentPlugins`、`MarkdownHeading`、`ShikiConfig`、`MdxOptions`、`LinkCardOptions`、`LinkCardClassNames`、`LinkPreview`、`LocalImageOptions`、`ResolvedImage` |
 
 `.`（`src/index.ts`）
 
