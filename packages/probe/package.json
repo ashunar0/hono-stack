@@ -1,0 +1,13 @@
+{
+  "name": "@ashunar0/hono-stack-probe",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": ["src"],
+  "peerDependencies": {
+    "hono": "^5.0.0"
+  }
+}
