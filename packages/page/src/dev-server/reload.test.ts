@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vite-plus/test";
 import type { HmrContext } from "vite";
-import { reloadOnServerChange } from "./reload.js";
+import { reloadOnServerChange, reloadOnWorkerChange } from "./reload.js";
 
 function context(file: string, modules: number, browserFiles: string[], cssDeps: string[] = []) {
   const send = vi.fn();
@@ -43,5 +43,29 @@ describe("reloadOnServerChange", () => {
     const { send, ctx } = context("/README.md", 0, []);
     expect(reloadOnServerChange(ctx)).toBeUndefined();
     expect(send).not.toHaveBeenCalled();
+  });
+});
+
+describe("reloadOnWorkerChange", () => {
+  function run(environment: string, modules: number) {
+    const send = vi.fn();
+    const hotUpdate = reloadOnWorkerChange().hotUpdate as (this: unknown, options: unknown) => void;
+    hotUpdate.call({ environment: { name: environment } }, {
+      modules: Array.from({ length: modules }, () => ({})),
+      server: { environments: { client: { hot: { send } } } },
+    });
+    return send;
+  }
+
+  test("Worker の側のモジュールが変わったら、ページを再読み込みする", () => {
+    expect(run("ssr", 1)).toHaveBeenCalledWith({ type: "full-reload" });
+  });
+
+  test("client の環境の変更は Vite の HMR に任せる", () => {
+    expect(run("client", 1)).not.toHaveBeenCalled();
+  });
+
+  test("Worker が読んでいないファイルは何もしない", () => {
+    expect(run("ssr", 0)).not.toHaveBeenCalled();
   });
 });

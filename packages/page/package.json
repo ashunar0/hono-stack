@@ -16,17 +16,21 @@
     "check": "tsc",
     "test": "vp test run"
   },
-  "dependencies": {
-    "@hono/vite-dev-server": "^0.26.1",
-    "@hono/vite-ssg": "^0.3.3"
-  },
   "peerDependencies": {
+    "@hono/vite-dev-server": "^0.26.1",
+    "@hono/vite-ssg": "^0.3.3",
     "hono": "^5.0.2",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "vite": "*"
   },
   "peerDependenciesMeta": {
+    "@hono/vite-dev-server": {
+      "optional": true
+    },
+    "@hono/vite-ssg": {
+      "optional": true
+    },
     "react": {
       "optional": true
     },
@@ -35,6 +39,8 @@
     }
   },
   "devDependencies": {
+    "@hono/vite-dev-server": "^0.26.1",
+    "@hono/vite-ssg": "^0.3.3",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

@@ -1,5 +1,5 @@
 /** @jsxImportSource hono/jsx */
-import { describe, expect, test } from "vite-plus/test";
+import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 import { ReactScreen } from "./server";
 
 describe("ReactScreen", () => {
@@ -16,6 +16,22 @@ describe("ReactScreen", () => {
 
   test("children が無ければ template を出さない", () => {
     expect(String(<ReactScreen id="app" props={{}} src="/a.js" />)).not.toContain("template");
+  });
+
+  describe("css", () => {
+    afterEach(() => vi.unstubAllEnvs());
+
+    test("ビルドしたあとは、入口と同じ名前の CSS を読む", () => {
+      vi.stubEnv("PROD", true);
+      expect(String(<ReactScreen id="app" props={{}} src="/assets/editor.js" css />)).toContain(
+        '<link rel="stylesheet" href="/assets/editor.css"/>',
+      );
+    });
+
+    test("開発中は読まない（入口の JS が差し込む）", () => {
+      vi.stubEnv("PROD", false);
+      expect(String(<ReactScreen id="app" props={{}} src="/src/editor.tsx" css />)).not.toContain("<link");
+    });
   });
 
   test("JSON にできない props は止める", () => {

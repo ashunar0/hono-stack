@@ -1,19 +1,38 @@
 // @ts-check
 // vite.config.ts から読むファイルは JS で書く。Vite は設定ファイルの import を Node にそのまま読ませるので、
 // TS だと読み込めない（とくに node_modules の中にあるとき）。型は vite.d.ts に書く。
-import devServer from "@hono/vite-dev-server";
-import { pageAssets } from "./assets/plugin.js";
-import { reloadOnServerChange } from "./dev-server/reload.js";
+import { clientAssets, pageAssets } from "./assets/plugin.js";
+import { reloadOnServerChange, reloadOnWorkerChange } from "./dev-server/reload.js";
 import { islands } from "./islands/plugin.js";
-import { staticPages, workerBuild } from "./ssg/plugin.js";
+
+/** @import { PluginOption } from "vite" */
 
 /** @param {import("./vite").HonoPageOptions} options */
-export function honoPage({ entry, assets, devServer: devOptions, ssg }) {
+export function honoPage(options) {
+  /** @type {PluginOption[]} */
+  const common = [islands(), dedupeHono()];
+  if (options.runtime === "cloudflare") {
+    return [...common, clientAssets(options.assets), reloadOnWorkerChange()];
+  }
+  const { entry, assets, devServer: devOptions, ssg } = options;
   return [
-    islands(),
+    ...common,
     pageAssets(assets),
-    devServer({ handleHotUpdate: reloadOnServerChange, ...devOptions, entry }),
-    staticPages({ ...ssg, entry }),
-    workerBuild(),
+    // @hono/vite-dev-server と @hono/vite-ssg は、この形のときだけ要る（optional な peerDependencies）。
+    // cloudflare の形では入れなくて済むよう、ここで読む
+    import("@hono/vite-dev-server").then(({ default: devServer }) =>
+      devServer({ handleHotUpdate: reloadOnServerChange, ...devOptions, entry }),
+    ),
+    import("./ssg/plugin.js").then(({ staticPages, workerBuild }) => [staticPages({ ...ssg, entry }), workerBuild()]),
   ];
+}
+
+/**
+ * hono をプロジェクトの hono から探す。プロジェクトの外（別のリポジトリの教材など）の MDX が足す
+ * `hono/jsx/jsx-runtime` の import は、MDX の隣に node_modules が無いと解決できず、ビルドが止まる。
+ * 開発中は依存の事前バンドルで通ってしまうので、ビルドして初めて気づく。
+ * @returns {import("vite").Plugin}
+ */
+function dedupeHono() {
+  return { name: "hono-stack-page:dedupe-hono", config: () => ({ resolve: { dedupe: ["hono"] } }) };
 }

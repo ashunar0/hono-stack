@@ -19,3 +19,20 @@ export function reloadOnServerChange({ server, file, modules }) {
   server.hot.send({ type: "full-reload" });
   return [];
 }
+
+/**
+ * @cloudflare/vite-plugin と並べる形の再読み込み。Worker の側（client 以外の環境）のモジュールが変わったら、
+ * ページを再読み込みする。HTML は Worker が作るので、ブラウザ側の HMR だけでは画面が変わらない。
+ * ブラウザが読んでいるファイル（島など）でも再読み込みする。サーバーが描く HTML も変わるため。
+ * @returns {import("vite").Plugin}
+ */
+export function reloadOnWorkerChange() {
+  return {
+    name: "hono-stack-page:reload",
+    apply: "serve",
+    hotUpdate({ modules, server }) {
+      if (this.environment.name === "client" || modules.length === 0) return;
+      server.environments.client.hot.send({ type: "full-reload" });
+    },
+  };
+}
