@@ -8,6 +8,19 @@ npm には公開していない。TypeScript のソースのまま配り、使�
 pnpm add github:ashunar0/hono-stack#<タグ>&path:/packages/<パッケージ>
 ```
 
+## パッケージ一覧
+
+| パッケージ | 中身 |
+|---|---|
+| [`packages/content`](./packages/content)（`@ashunar0/hono-stack-content`） | Markdown と MDX を HTML にする remark / rehype プラグインの組、コードの色付け、見出しの取り出し |
+
+## 開発
+
+```sh
+pnpm install
+pnpm check   # すべてのパッケージの型チェック
+pnpm test    # すべてのパッケージのテスト
+```
 
 ## パッケージの書き方
 

@@ -1,0 +1,146 @@
+# @ashunar0/hono-stack-content
+
+Markdown（`.md`）と MDX を HTML にするときの、remark / rehype プラグインの組。
+
+- **何をするか**: `.md` を HTML と見出しの一覧にする。MDX には同じプラグインの組を `@mdx-js/rollup` の設定として渡す。コードの色付け（Shiki）、見出しの id と目次用の一覧、frontmatter の解析、検索用の平文の取り出し、MDX の `export const meta` の検証も持つ
+- **なぜあるか**: ashunar0-site、gs-textbook、hono-islands が、Markdown の処理・コードの色付け・見出しの取り出しをそれぞれ別のやり方で持っていたため。1 か所にそろえ、`.md` と MDX で同じ結果を出す。`@astrojs/markdown-remark` 7.2.2 から必要な部分だけを写したので、出力は Astro 版と同じ HTML になる
+- **何をしないか**: ファイルの読み込み（どこから読むかは使う側が決める）、リンク先の OGP の取得と画像の変換（関数を引数で受け取る）、CSS、コピーボタンや目次の現在地などブラウザで動く処理、Prism、Astro の画像の最適化（`astro:assets`）
+
+中心（`.`）は Hono に依存しない。Hono JSX が要るものだけを `./hono` に分けている。
+
+## インストール
+
+```sh
+pnpm add "github:ashunar0/hono-stack#<タグ>&path:/packages/content"
+```
+
+`valibot` は peerDependencies。`./hono` を使うときは `hono` も要る。
+
+## 使い方
+
+### .md
+
+```ts
+import { createMarkdownProcessor, lineMarks, parseFrontmatter } from "@ashunar0/hono-stack-content";
+
+const processor = createMarkdownProcessor({
+  shiki: { theme: "github-dark", transformers: [lineMarks] },
+});
+
+const { frontmatter, content } = parseFrontmatter(source);
+const { html, headings } = await processor.render(content);
+// headings: [{ depth: 2, slug: "はじめに", text: "はじめに" }, ...]
+```
+
+処理の順番は Astro と同じ。
+
+remark-parse → GFM → smartypants → `remarkPlugins` → remark-rehype → Shiki → `rehypePlugins` → 見出しの id → rehype-raw → 出力
+
+### MDX
+
+`.md` と同じ設定を `mdxOptions()` に渡し、その結果を `@mdx-js/rollup`（または `@mdx-js/mdx` の `compile`）に渡す。
+
+```ts
+// vite.config.ts
+import mdx from "@mdx-js/rollup";
+import { mdxOptions } from "@ashunar0/hono-stack-content";
+
+mdx({ jsxImportSource: "hono/jsx", ...mdxOptions({ shiki: { theme: "github-dark" } }) });
+```
+
+MDX のモジュールは `default`（本文）、`meta`（自分で書いた `export const meta`）、`headings`（見出しの一覧）を出す。
+
+```ts
+import * as v from "valibot";
+import { readMdxModules } from "@ashunar0/hono-stack-content";
+import type { MdxContent } from "@ashunar0/hono-stack-content/hono";
+
+const lessons = readMdxModules(
+  import.meta.glob<{ default: MdxContent; meta: unknown }>("./lessons/*.mdx", { eager: true }),
+  v.object({ title: v.string() }),
+);
+// [{ slug: "intro", meta: { title: "..." }, headings: [...], Content }]
+```
+
+### MDX の部品の props の検証（Hono JSX）
+
+```ts
+import { contentPart } from "@ashunar0/hono-stack-content/hono";
+
+export const Note = contentPart("Note", v.object({ type: v.picklist(["info", "warn"]) }), NoteView);
+// MDX に <Note type="danger" /> と書くと、サーバーで描くときに投げる
+```
+
+### プラグイン
+
+`remarkPlugins` / `rehypePlugins` に渡す。`.md` でも MDX でも使える。
+
+```ts
+createMarkdownProcessor({
+  remarkPlugins: [[remarkLinkCard, { previewLink }], remarkFigure],
+  rehypePlugins: [[rehypeLocalImage, { resolveImage }]],
+});
+```
+
+| プラグイン | すること |
+|---|---|
+| `remarkLinkCard` | URL だけの段落を `a.link-card` に、X の投稿の URL を `div.tweet-embed` にする。中身は `previewLink(url)` が返す。`undefined` なら普通のリンクのまま |
+| `remarkFigure` | title の付いた単独の画像（`![alt](./a.png "キャプション")`）を `figure` と `figcaption` にする |
+| `rehypeLocalImage` | 相対パスの画像の `src` を `resolveImage(src)` が返す URL に替え、`width`・`height`・`loading="lazy"` を付ける |
+| `lineMarks`（Shiki の transformer） | 行末の `// [!code ++]` に `diff add`、`// [!code highlight]` に `highlighted` の class を付け、印を消す |
+
+## 外から使える関数と型
+
+`.`（`src/index.ts`）
+
+| 名前 | 中身 |
+|---|---|
+| `createMarkdownProcessor` | `.md` を HTML と見出しの一覧にする処理を組み立てる |
+| `mdxOptions` | MDX の compile に渡す設定を作る |
+| `readMdxModules` | `import.meta.glob` で読んだ MDX の meta を検証し、slug・見出しと一緒に返す |
+| `parseFrontmatter` | YAML（`---`）か TOML（`+++`）の frontmatter と本文を分ける |
+| `toPlainText` | Markdown から記号・タグ・裸の URL を除いた文章を取り出す（検索の索引用） |
+| `remarkLinkCard`・`remarkFigure`・`rehypeLocalImage`・`lineMarks` | 上の「プラグイン」 |
+| 型 | `ContentPluginOptions`、`MarkdownProcessor`、`MarkdownProcessorOptions`、`MarkdownRenderResult`、`MarkdownHeading`、`ShikiConfig`、`MdxOptions`、`MdxModule`、`MdxEntry`、`ParseFrontmatterOptions`、`ParseFrontmatterResult`、`LinkCardOptions`、`LinkPreview`、`LocalImageOptions`、`ResolvedImage` |
+
+`./hono`（`src/hono/index.ts`）
+
+| 名前 | 中身 |
+|---|---|
+| `contentPart` | MDX から呼ぶ部品の props を Valibot で検証する部品にする |
+| `MdxContent`（型） | MDX の本文の部品の型（Hono JSX） |
+
+## フォルダの構成
+
+機能ごとに分けている。依存は矢印の向きだけで、フォルダごと別のパッケージに切り出せる。
+
+| フォルダ | 中身 | 依存 |
+|---|---|---|
+| `markdown/` | プラグインの並び、`.md` の処理、見出し、frontmatter、平文 | → `shiki/` |
+| `mdx/` | MDX の設定、見出しの export、meta の検証 | → `markdown/` |
+| `shiki/` | Shiki の読み込み、コードブロックの色付け、行の印 | なし |
+| `plugins/` | リンクカード、figure、相対パスの画像 | なし |
+| `hono/` | Hono JSX に依存するもの | なし |
+
+## Astro 版との違い
+
+- Prism、画像の収集（`remark-collect-images`・`rehype-images`）、プラグインを文字列で読み込む仕組み、ベンチマーク用の分岐を持たない。画像の収集は vfile に path が無いと何もしないので、ashunar0-site の出力は変わらない
+- Shiki の正規表現エンジンは Node 用だけを読み込む（Cloudflare Workers 用の切り替えは無い）。色付けはビルドのときに走らせる前提
+- MDX の見出しの `{frontmatter.x}` を frontmatter の値に置き換える処理は無い。MDX の見出しに式を書くと、目次と id には式の中身の文字（`{1 + 1}` なら `1 + 1`）が入る
+- JSX で書いた見出し（`<h2>`）は、MDX では目次に入らない（Astro の MDX と同じ）
+
+写したファイルの先頭に、元のファイルと変えたところを書いている。
+
+## 開発
+
+```sh
+pnpm check          # 型チェック
+pnpm test           # テスト
+pnpm verify:astro   # Astro 版との突き合わせ（下を参照）
+```
+
+`verify:astro` は、手元の ashunar0-site-hono（`SITE_DIR`、既定は `~/dev/prd/ashunar0-site-hono`）と ashunar0-content（`CONTENT_DIR`、既定は `~/dev/prd/ashunar0-content`）を読み、`posts/` と `talks/` のすべての Markdown について、サイトの処理（元の `@astrojs/markdown-remark`）とこのパッケージの HTML・見出し・平文・frontmatter が一致するかを確かめる。リンクカードの中身と画像の大きさは、決まった値を返す関数を両方に渡す。どちらかのリポジトリが無ければ飛ばす。
+
+## ライセンス
+
+`src/markdown/` と `src/shiki/` の一部は、`@astrojs/markdown-remark` 7.2.2 と `@astrojs/internal-helpers` 0.10.2（MIT License、Copyright (c) 2021 Fred K. Schott）から写した。全文は [LICENSE-astro](./LICENSE-astro)。
