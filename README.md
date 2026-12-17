@@ -17,6 +17,7 @@ TypeScript のソースのまま配るため、使う側がこのソースを型
 - `.tsx` のファイルの先頭に `/** @jsxImportSource hono/jsx */` を書く。使う側の tsconfig の `jsxImportSource` が React でも、Hono JSX として変換される
 - 型だけの import と export は `import type` / `type` を付けて書く。使う側が `verbatimModuleSyntax` を有効にしていても通るようにする
 - `hono` は peerDependencies に書く。使う側の hono を使う
+- `vite.config.ts` から読むものは JS（ESM）で書く。Vite は設定ファイルが import するパッケージを変換せずに Node に読ませるため、TS だと読み込めない（Node は `node_modules` の中の TS を読まない）。JSDoc で型を書いて `// @ts-check` を付け、相対パスの import には `.js` を付ける。入口の型は手で書いた `.d.ts` を `exports` の `types` で指す
 
 ## 使う側で確かめたこと（2026-12-17、pnpm 12.29、Vite 8.4、TypeScript 7.0）
 
