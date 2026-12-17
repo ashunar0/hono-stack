@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test";
 import type { AfterResponseHook } from "hono/ssg";
-import { failOnError } from "./fail-on-error";
+import { failOnError } from "./fail-on-error.js";
 
 const hook = (status: number) =>
   (failOnError.afterResponseHook as AfterResponseHook)(new Response("", { status }));

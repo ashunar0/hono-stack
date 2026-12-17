@@ -1,0 +1,28 @@
+{
+  "name": "example-page",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "build": "vp build && vp build --ssr src/index.ts --outDir dist-worker",
+    "preview": "pnpm build && wrangler dev",
+    "check": "tsc && tsc -p src/apps/workspace",
+    "test": "node test/run.mjs"
+  },
+  "dependencies": {
+    "@ashunar0/hono-stack-page": "workspace:*",
+    "hono": "^5.0.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "playwright": "^1.66.0",
+    "typescript": "^7.0.2",
+    "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",
+    "vite-plus": "1.4.0",
+    "wrangler": "^4.173.1"
+  }
+}

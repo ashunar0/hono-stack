@@ -20,8 +20,8 @@ export function mountReactScreen<P>(id: string, render: (props: P, html: Documen
 }
 
 /** サーバーが描いた HTML を置く要素。中身は React で管理しない。 */
-export function ServerHtml({ content, ...props }: { content: DocumentFragment } & ComponentProps<"div">) {
+export function ServerHtml({ html, ...props }: { html: DocumentFragment } & Omit<ComponentProps<"div">, "children">) {
   const ref = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => ref.current!.replaceChildren(content.cloneNode(true)), [content]);
+  useLayoutEffect(() => ref.current!.replaceChildren(html.cloneNode(true)), [html]);
   return <div {...props} ref={ref} />;
 }

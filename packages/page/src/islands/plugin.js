@@ -1,6 +1,6 @@
+// @ts-check
 import { relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Plugin } from "vite";
 
 const ISLAND = /\.island\.tsx$/;
 const WRAPPED = "?island";
@@ -9,8 +9,9 @@ const serverModule = fileURLToPath(new URL("./server.ts", import.meta.url));
 /**
  * サーバーで `*.island.tsx` を import したら、元の部品を包んだモジュールを代わりに返す。
  * 元のファイルは書き換えない。ブラウザ側では何もしない。
+ * @returns {import("vite").Plugin}
  */
-export function islands(): Plugin {
+export function islands() {
   let root = "";
   return {
     name: "hono-stack-page:islands",

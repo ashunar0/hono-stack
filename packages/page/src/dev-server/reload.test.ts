@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vite-plus/test";
 import type { HmrContext } from "vite";
-import { reloadOnServerChange } from "./reload";
+import { reloadOnServerChange } from "./reload.js";
 
 function context(file: string, modules: number, browserFiles: string[]) {
   const send = vi.fn();

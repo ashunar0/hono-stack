@@ -7,7 +7,10 @@
     ".": "./src/index.ts",
     "./client": "./src/client.ts",
     "./react": "./src/react.ts",
-    "./vite": "./src/vite.ts"
+    "./vite": {
+      "types": "./src/vite.d.ts",
+      "default": "./src/vite.js"
+    }
   },
   "scripts": {
     "check": "tsc",
@@ -24,8 +27,12 @@
     "vite": "*"
   },
   "peerDependenciesMeta": {
-    "react": { "optional": true },
-    "react-dom": { "optional": true }
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
