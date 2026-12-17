@@ -106,6 +106,9 @@ async function check(type, kind, origin) {
   await press("index.html");
   assert.match(await editor.inputValue(), /こんにちは/, "タブの切り替えでコードが失われた");
   assert.equal(js.some(isIsland), false, "React の画面に島の JS が届いた");
+  // 置き場所の要素は箱を作らないので、React の画面は親の flex の高さに収まる（中身の高さまで伸びない）
+  const [frame, workspace] = await page.locator(".workspace-frame, .workspace").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
+  assert.equal(workspace, frame, "React の画面が親の高さに収まっていない");
 
   // リクエストごとに描く画面
   await open("/me");

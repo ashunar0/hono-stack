@@ -1,4 +1,11 @@
 /* 入口の JS が import する CSS。ビルドすると assets/editor.css に分かれて出る */
+.editor {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
 .editor textarea {
+  height: 40rem;
   outline: 3px solid rgb(0, 128, 0);
 }

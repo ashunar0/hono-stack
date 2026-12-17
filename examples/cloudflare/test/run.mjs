@@ -110,6 +110,9 @@ async function check(type, kind, origin) {
   assert.equal(await textarea.evaluate((el) => getComputedStyle(el).outlineColor), "rgb(0, 128, 0)", "React の画面の CSS が当たっていない");
   assert.equal(js.some(isIsland), false, "React の画面に島の JS が届いた");
   if (kind === "build") assert.equal(await page.locator('link[href="/assets/editor.css"]').count(), 1);
+  // 置き場所の要素は箱を作らないので、React の画面は親の flex の高さに収まる（中身の高さまで伸びない）
+  const [frame, editor] = await page.locator(".frame, .editor").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
+  assert.equal(editor, frame - 2, "React の画面が親の高さに収まっていない"); // .frame の枠線の上下 1px
 
   if (kind === "dev") {
     // Worker の側のファイルを変えると、ページが再読み込みされる。島も React の画面も無いページでも届く（ViteClient）

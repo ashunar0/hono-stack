@@ -10,7 +10,7 @@ describe("ReactScreen", () => {
       </ReactScreen>,
     );
     expect(html).toBe(
-      '<div id="app" data-props="{&quot;files&quot;:[&quot;&lt;a&gt;&quot;]}"><template><p>手順</p></template></div><script type="module" src="/assets/app.js"></script>',
+      '<div id="app" data-props="{&quot;files&quot;:[&quot;&lt;a&gt;&quot;]}" style="display:contents"><template><p>手順</p></template></div><script type="module" src="/assets/app.js"></script>',
     );
   });
 

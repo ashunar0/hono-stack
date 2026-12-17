@@ -10,7 +10,8 @@ a { color: var(--accent); }
 .quiz button { margin: 0 0.5rem 0.5rem 0; padding: 0.4rem 0.8rem; font: inherit; }
 .quiz output { display: block; min-height: 1.8em; }
 body:has(#workspace) { max-width: 90rem; }
-.workspace { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); }
+.workspace-frame { display: flex; flex-direction: column; height: 20rem; }
+.workspace { flex: 1; min-height: 0; overflow: auto; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); }
 .workspace textarea { box-sizing: border-box; width: 100%; height: 24rem; font: 0.9rem/1.6 ui-monospace, monospace; }
 .workspace iframe { box-sizing: border-box; width: 100%; height: 27rem; border: 1px solid var(--line); background: #fff; }
 .editor button[aria-pressed="true"] { font-weight: bold; }

@@ -27,7 +27,8 @@ export function ReactScreen<P extends Record<string, unknown>>({ id, props, src,
   return (
     <>
       {css && import.meta.env.PROD && <link rel="stylesheet" href={src.replace(/\.js$/, ".css")} />}
-      <div id={id} data-props={JSON.stringify(props)}>
+      {/* 島のタグと同じく箱を作らず、React の画面がページのレイアウト（flex、grid、height: 100%）にそのまま乗るようにする */}
+      <div id={id} data-props={JSON.stringify(props)} style="display:contents">
         {children !== undefined && <template>{children}</template>}
       </div>
       <script type="module" src={src} />

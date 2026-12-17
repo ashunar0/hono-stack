@@ -61,14 +61,17 @@ export const pagesRoute = new Hono()
     c.render(
       <>
         <h1>React の画面</h1>
-        <ReactScreen<EditorProps>
-          id={EDITOR_ID}
-          props={{ text: "こんにちは" }}
-          src={assetUrl("src/apps/editor/editor.tsx")}
-          css
-        >
-          <p class="steps">文字を書き換えると、下に文字数が出る。</p>
-        </ReactScreen>
+        {/* 高さが決まった flex の中に置く。React の画面（.editor）は、この枠の子として高さに収まる */}
+        <div class="frame">
+          <ReactScreen<EditorProps>
+            id={EDITOR_ID}
+            props={{ text: "こんにちは" }}
+            src={assetUrl("src/apps/editor/editor.tsx")}
+            css
+          >
+            <p class="steps">文字を書き換えると、下に文字数が出る。</p>
+          </ReactScreen>
+        </div>
       </>,
       { title: "React の画面" },
     ),

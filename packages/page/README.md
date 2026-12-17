@@ -143,6 +143,16 @@ Hono のページでは `ReactScreen` で置き場所を出す。children に渡
 </ReactScreen>
 ```
 
+置き場所の `<div>` には `style="display:contents"` が付いていて、箱を作らない。React の画面の一番外の要素が、`ReactScreen` の親の子としてレイアウトされる。親が flex や grid で高さが決まっていれば、React の画面は `flex: 1` や `height: 100%` でその高さに収まる（Astro の `astro-island` と同じ。島のタグ `hono-island` も同じ）。幅・余白・枠を付けたいときは、React の画面の一番外の要素に付けるか、`ReactScreen` を自分の要素で包んで付ける。置き場所の `<div>` に CSS を当てても、箱が無いので効かない。
+
+```tsx
+// 親の高さが決まっているレイアウト。.workspace（React の画面の一番外の要素）は、.frame の子として伸び縮みする
+<div class="frame">{/* display: flex; flex-direction: column; height: 100dvh */}
+  <ReactScreen<WorkspaceProps> id={WORKSPACE_ID} props={{ files }} src={assetUrl("src/apps/workspace/workspace.tsx")} />
+</div>
+// .workspace { flex: 1; min-height: 0; }
+```
+
 React 側の入口で起動する。`ServerHtml` は、受け取った HTML を React で管理せずに置く。
 
 ```tsx
