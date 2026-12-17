@@ -64,7 +64,7 @@ MDX のモジュールは `default`（本文）、`meta`（自分で書いた `e
 | 設定 | すること |
 |---|---|
 | `frontmatter: true` | 先頭の YAML の frontmatter（`---`）を `export const meta` にする（`remark-frontmatter` と `remark-mdx-frontmatter`）。YAML は `.md` の `parseFrontmatter` と同じ js-yaml で読むので、日付は `Date` になる。frontmatter の無いファイルの `meta` は `undefined` |
-| `importImages: true` | 相対パスの画像（`![](media/a.webp)`、`./` は省略できる）を import に変え、Vite の asset にする。ビルドすると `assets/<名前>-<ハッシュ>.webp` に書き出され、`src` はその URL になる。4 KB 未満の画像は Vite が `data:` の URL にして埋め込む。`/` で始まるパスと URL はそのまま |
+| `importImages: true` | 相対パスの画像（`![](media/a.webp)`、`./` は省略できる）を import に変え、Vite の asset にする。ビルドすると `assets/<名前>-<ハッシュ>.webp` に書き出され、`src` はその URL になる。4 KB 未満の画像は Vite が `data:` の URL にして埋め込む。`/` で始まるパスと URL はそのまま。画像には、ファイルから読んだ `width`・`height`（webp・png・jpeg・gif・avif、svg は `width`・`height` か `viewBox`）と `loading="lazy"`・`decoding="async"` を付ける。読めない画像には `width`・`height` を付けない。`rehypePlugins` で先に付けた属性があれば、そちらを使う |
 
 ```ts
 mdx({ jsxImportSource: "hono/jsx", ...mdxOptions({ frontmatter: true, importImages: true }) });

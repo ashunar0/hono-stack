@@ -27,6 +27,7 @@
     "estree-util-value-to-estree": "^3.4.0",
     "github-slugger": "^2.0.0",
     "hast-util-to-text": "^4.0.2",
+    "image-size": "^2.3.0",
     "js-yaml": "^4.3.0",
     "property-information": "^7.2.0",
     "rehype-raw": "^7.0.0",

@@ -65,12 +65,26 @@ async function check(type, kind, origin) {
   assert.doesNotMatch(await page.locator("article").textContent(), /title:/, "frontmatter が本文に出た");
   assert.equal(await page.locator("pre.astro-code").count(), 1, "コードが色付けされていない");
   const images = await page.locator("article img").evaluateAll((imgs) =>
-    imgs.map((img) => ({ alt: img.alt, src: img.getAttribute("src"), width: img.naturalWidth })),
+    imgs.map((img) => ({
+      alt: img.alt,
+      src: img.getAttribute("src"),
+      naturalWidth: img.naturalWidth,
+      attributes: ["width", "height", "loading", "decoding"].map((name) => img.getAttribute(name)),
+    })),
   );
-  assert.deepEqual(images.map((i) => i.alt), ["四角の図", "赤い写真"]);
+  assert.deepEqual(images.map((i) => i.alt), ["四角の図", "赤い写真", "赤い点"]);
+  assert.deepEqual(images.map((i) => i.attributes), [
+    ["40", "20", "lazy", "async"],
+    ["96", "64", "lazy", "async"],
+    ["12", "8", "lazy", "async"],
+  ]);
   for (const image of images) {
-    assert.ok(image.width > 0, `${image.alt} が読み込めない: ${image.src}`);
-    if (kind === "build") assert.match(image.src, /^\/assets\/(box|photo)-[\w-]+\.(svg|webp)$/);
+    assert.ok(image.naturalWidth > 0, `${image.alt} が読み込めない: ${image.src}`);
+  }
+  if (kind === "build") {
+    assert.match(images[0].src, /^\/assets\/box-[\w-]+\.svg$/);
+    assert.match(images[1].src, /^\/assets\/photo-[\w-]+\.webp$/);
+    assert.match(images[2].src, /^data:image\/webp;base64,/, "4 KB 未満の画像が埋め込まれていない");
   }
   assert.equal(js.some(isReact) || js.some(isIsland), false, "教材に島か React の JS が届いた");
 

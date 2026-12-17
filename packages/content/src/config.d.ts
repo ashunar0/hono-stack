@@ -79,7 +79,10 @@ export type MdxOnlyOptions = {
 	 * YAML は .md の parseFrontmatter と同じ js-yaml で読む。frontmatter の無いファイルの meta は undefined。
 	 */
 	frontmatter?: boolean;
-	/** 相対パスの画像（`![](media/a.webp)`）を import に変え、Vite の asset にする。既定は無効。 */
+	/**
+	 * 相対パスの画像（`![](media/a.webp)`）を import に変え、Vite の asset にする。既定は無効。
+	 * 画像のファイルから読んだ width・height と、loading="lazy"・decoding="async" も付ける。
+	 */
 	importImages?: boolean;
 };
 

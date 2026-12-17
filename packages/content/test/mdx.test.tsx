@@ -3,6 +3,10 @@ import { compile as compileToJs, evaluate } from "@mdx-js/mdx";
 import { jsx } from "hono/jsx";
 import * as runtime from "hono/jsx/jsx-runtime";
 import * as v from "valibot";
+import { fileURLToPath } from "node:url";
+import type { Root as HastRoot } from "hast";
+import type { PluggableList } from "unified";
+import { visit } from "unist-util-visit";
 import { describe, expect, test } from "vitest";
 import { lineMarks, mdxOptions, remarkLinkCard } from "../src/config.js";
 import { type MarkdownHeading, readMdxModule, readMdxModules } from "../src/index";
@@ -154,7 +158,7 @@ describe("MDX の相対パスの画像（importImages: true）", () => {
 		expect(js).toContain('import _image1 from "../shared/a b.svg";');
 		// 同じ画像は 1 回だけ import する
 		expect(js.match(/from "\.\/media\/box\.webp"/g)).toHaveLength(1);
-		expect(js).toMatch(/_components\.img, \{\s*src: _image0,\s*alt: "箱",\s*title: "題"\s*\}\)/);
+		expect(js).toMatch(/_components\.img, \{\s*src: _image0,\s*alt: "箱",\s*title: "題",\s*loading: "lazy",\s*decoding: "async"\s*\}\)/);
 		expect(js).toMatch(/src: _image1,\s*alt: "図"/);
 	});
 
@@ -180,6 +184,47 @@ describe("MDX の相対パスの画像（importImages: true）", () => {
 					.replace(/from "hono\/jsx\/jsx-runtime"/, `from ${JSON.stringify(import.meta.resolve("hono/jsx/jsx-runtime"))}`),
 			)}`
 		);
-		expect(String(await jsx(Content, {}).toString())).toBe('<p><img src="/assets/box-abc.webp" alt="箱"/></p>');
+		expect(String(await jsx(Content, {}).toString())).toBe(
+			'<p><img src="/assets/box-abc.webp" alt="箱" loading="lazy" decoding="async"/></p>',
+		);
+	});
+
+	describe("大きさと読み込みの属性", () => {
+		const fixtures = new URL("fixtures/", import.meta.url);
+		const path = fileURLToPath(new URL("lesson.mdx", fixtures));
+		const toJsAt = async (source: string, rehypePlugins: PluggableList = []) =>
+			String(
+				await compileToJs(
+					{ value: source, path },
+					{ jsxImportSource: "hono/jsx", ...mdxOptions({ importImages: true, rehypePlugins }) },
+				),
+			);
+
+		test("ファイルから読んだ width・height と、loading・decoding を付ける（webp と svg の viewBox）", async () => {
+			const js = await toJsAt("![写真](media/photo.webp)\n\n![図](./media/diagram.svg)\n");
+			expect(js).toMatch(
+				/src: _image0,\s*alt: "写真",\s*width: "30",\s*height: "20",\s*loading: "lazy",\s*decoding: "async"\s*\}/,
+			);
+			expect(js).toMatch(/src: _image1,\s*alt: "図",\s*width: "120",\s*height: "80",\s*loading: "lazy",\s*decoding: "async"\s*\}/);
+		});
+
+		test("読めない画像は width と height を付けずに進める", async () => {
+			const js = await toJsAt("![壊れた](media/broken.webp)\n\n![無い](media/missing.png)\n");
+			expect(js).not.toContain("width");
+			expect(js).not.toContain("height");
+			expect(js.match(/loading: "lazy"/g)).toHaveLength(2);
+		});
+
+		test("前のプラグインが付けた属性を優先する", async () => {
+			const explicit = () => (tree: HastRoot) => {
+				visit(tree, "element", (node) => {
+					if (node.tagName === "img") Object.assign(node.properties, { width: 300, loading: "eager", decoding: "sync" });
+				});
+			};
+			const js = await toJsAt("![写真](media/photo.webp)\n", [explicit]);
+			expect(js).toMatch(/src: _image0,\s*alt: "写真",\s*width: "300",\s*loading: "eager",\s*decoding: "sync"\s*\}/);
+			// width だけ書かれていても、ファイルの height は足さない（縦横の比が崩れるため）
+			expect(js).not.toContain("height");
+		});
 	});
 });
