@@ -8,7 +8,6 @@ npm には公開していない。TypeScript のソースのまま配り、使�
 pnpm add github:ashunar0/hono-stack#<タグ>&path:/packages/<パッケージ>
 ```
 
-`packages/probe` は、この配り方で使えるかを確かめるための試しのパッケージ。
 
 ## パッケージの書き方
 
@@ -19,7 +18,9 @@ TypeScript のソースのまま配るため、使う側がこのソースを型
 - 型だけの import と export は `import type` / `type` を付けて書く。使う側が `verbatimModuleSyntax` を有効にしていても通るようにする
 - `hono` は peerDependencies に書く。使う側の hono を使う
 
-## 使う側で確かめたこと（2026-12-17、`v0.0.2`、pnpm 12.29、Vite 8.4、TypeScript 7.0）
+## 使う側で確かめたこと（2026-12-17、pnpm 12.29、Vite 8.4、TypeScript 7.0）
+
+試しのパッケージ（タグ `v0.0.2` の `packages/probe`。今は消してある）で確かめた。
 
 - `pnpm add github:ashunar0/hono-stack#v0.0.2&path:/packages/probe` で入る。lockfile にはタグではなくコミットが記録される
 - `pnpm install --frozen-lockfile` で入れ直せる（GitHub Actions と同じ）
