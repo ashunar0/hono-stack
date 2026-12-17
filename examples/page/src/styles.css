@@ -1,0 +1,17 @@
+:root { color-scheme: light dark; --line: light-dark(#ddd, #444); --soft: light-dark(#f6f6f6, #222); --accent: light-dark(#d9480f, #ff922b); }
+body { margin: 0 auto; max-width: 42rem; padding: 1rem; font-family: system-ui, sans-serif; line-height: 1.8; }
+header { padding-block: 0.5rem; border-bottom: 1px solid var(--line); }
+a { color: var(--accent); }
+.lesson-list p { margin-top: 0; }
+.code-block { margin-inline: 0; }
+.code-block pre { overflow-x: auto; padding: 1rem; background: var(--soft); border-radius: 8px; }
+.message { padding: 1rem; border-left: 4px solid var(--accent); background: var(--soft); }
+.quiz { margin-block: 1rem; padding: 1rem; border: 1px solid var(--line); border-radius: 8px; }
+.quiz button { margin: 0 0.5rem 0.5rem 0; padding: 0.4rem 0.8rem; font: inherit; }
+.quiz output { display: block; min-height: 1.8em; }
+body:has(#workspace) { max-width: 90rem; }
+.workspace { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); }
+.workspace textarea { box-sizing: border-box; width: 100%; height: 24rem; font: 0.9rem/1.6 ui-monospace, monospace; }
+.workspace iframe { box-sizing: border-box; width: 100%; height: 27rem; border: 1px solid var(--line); background: #fff; }
+.editor button[aria-pressed="true"] { font-weight: bold; }
+.counter button { padding: 0.4rem 0.8rem; font: inherit; }

@@ -1,0 +1,151 @@
+# @ashunar0/hono-stack-page
+
+Hono でページを描くための仕組み。島、React の画面、Vite の設定（開発サーバー、静的書き出し、Worker のビルド）をまとめている。
+
+- **何をするか**: Hono JSX で描いたページに、ブラウザで動く部品を 2 段で置けるようにする。小さな部品（フォーム、タブなど）は Hono JSX の島、画面の大部分を占めるアプリ（エディタなど）は React の画面。あわせて、静的書き出しとリクエストごとの描画を同じアプリで混ぜて使えるようにし、描画に失敗したページでビルドを止める
+- **なぜあるか**: Astro の島（`client:visible` など）、React の統合、静的書き出しと SSR の混在を、Hono の上で使うため。元は asahi の手元の試作 hono-islands（GitHub には無い）と、ashunar0-site-hono の `vite.config.ts` の写し
+- **何をしないか**: Markdown・MDX は扱わない（コンテンツのパッケージの範囲）。ルーティングとレイアウトは使う側が Hono で書く。React で起動する小さな島は今は無い（足し方は「島」の節）。リクエストごとに描くビルドは Cloudflare Workers 向けだけ
+
+## 入口
+
+どこで動くかで入口を分けている。外から使えるのは、ここに挙げたものだけ。
+
+| 入口 | 動く場所 | 出しているもの |
+|---|---|---|
+| `@ashunar0/hono-stack-page` | サーバー（Hono JSX のページ） | `ReactScreen`、`assetUrl`、型 `Start` |
+| `@ashunar0/hono-stack-page/client` | ブラウザ（すべてのページ） | `startIslands`、型 `IslandModules` |
+| `@ashunar0/hono-stack-page/react` | ブラウザ（React の画面のあるページ） | `mountReactScreen`、`ServerHtml` |
+| `@ashunar0/hono-stack-page/vite` | `vite.config.ts` | `honoPage`、型 `HonoPageOptions` |
+
+## 使い方
+
+見本は `examples/page`（このリポジトリ）。
+
+### vite.config.ts
+
+```ts
+import { honoPage } from "@ashunar0/hono-stack-page/vite";
+import { defineConfig } from "vite";
+
+export default defineConfig({
+  plugins: [
+    honoPage({
+      entry: "src/index.ts",
+      // ページから読む CSS と JS。ページの中では assetUrl に同じパスを渡す
+      assets: ["src/client.ts", "src/apps/workspace/workspace.tsx", "src/styles.css"],
+    }),
+  ],
+});
+```
+
+`honoPage` が返すプラグインと、それぞれが動くとき:
+
+| プラグイン | 動くとき | すること |
+|---|---|---|
+| 島 | いつも | サーバーで `*.island.tsx` を import したら、島のタグで包んだ部品に差し替える |
+| assets | `vite build` | `assets` を `assets/<ファイル名>` の決まった名前で書き出す |
+| 開発サーバー | `vite dev` | `@hono/vite-dev-server`。サーバーだけで使うファイルを変えたらページを再読み込みする（下の「開発サーバーの再読み込み」） |
+| 静的書き出し | `vite build` | `@hono/vite-ssg`。`disableSSG()` を付けたルートは書き出さない。描画に失敗した（500 の）ページがあればビルドを止める |
+| Worker | `vite build --ssr <entry>` | `disableSSG()` のルートをリクエストごとに描く Cloudflare Worker を作る。依存もすべて 1 つにまとめる |
+
+静的書き出しだけなら `vite build` だけでよい。リクエストごとに描くルートがあるときは、同じ入口を 2 回ビルドし、wrangler の `assets` に 1 回目の出力を指定する。dist にファイルがある URL はそのまま返り、無い URL だけ Worker が受ける。
+
+```json
+"build": "vite build && vite build --ssr src/index.ts --outDir dist-worker"
+```
+
+### 島
+
+1 ファイルに部品 1 つ、default export で `*.island.tsx` に書く。起動の条件は `export const start` に書く（`load` / `idle` / `visible`、省略すると `load`）。
+
+```tsx
+import { signal } from "hono/jsx/signal";
+import type { Start } from "@ashunar0/hono-stack-page";
+
+export const start: Start = "visible";
+
+export default function Counter({ initial }: { initial: number }) {
+  const count = signal(initial);
+  return <button onClick={() => count.value++}>{count}</button>;
+}
+```
+
+ページでは普通の部品として import して使う。props は JSON にできる値だけで、関数や Date を渡すと描画のときにエラーになる。2 つの島で状態を共有するときは、別のファイルに置いた signal を両方から import する。
+
+ブラウザ側の入口（`assets` に書いたもの）で島を起動する。glob は `/` から始まるパスで書く。
+
+```ts
+import { startIslands } from "@ashunar0/hono-stack-page/client";
+
+void startIslands(import.meta.glob("/src/**/*.island.tsx"));
+```
+
+島の無いページに届く JS は、この入口（gzip で約 1.5 kB）だけ。Hono の DOM 用のランタイムは、島のあるページでだけ読み込む。
+
+島をどの描画の仕組みで起動するかは `src/islands/render.ts` だけが知っている。React で起動する島を足すときは、ここで島ごとに振り分け、サーバー側の `src/islands/server.ts` で React の部品を HTML にする。
+
+### React の画面
+
+Hono 側と React 側で共有するのは、id と props の型だけ。どちらも使う側のファイル（例: `src/apps/workspace/props.ts`）に置く。
+
+```ts
+// props.ts
+export type WorkspaceProps = { files: Files };
+export const WORKSPACE_ID = "workspace";
+```
+
+Hono のページでは `ReactScreen` で置き場所を出す。children に渡したものはサーバーで HTML にし、`<template>` に入れて React 側に渡す。
+
+```tsx
+<ReactScreen<WorkspaceProps> id={WORKSPACE_ID} props={{ files }} src={assetUrl("src/apps/workspace/workspace.tsx")}>
+  <Steps />
+</ReactScreen>
+```
+
+React 側の入口で起動する。`ServerHtml` は、受け取った HTML を React で管理せずに置く。
+
+```tsx
+import { mountReactScreen, ServerHtml } from "@ashunar0/hono-stack-page/react";
+
+mountReactScreen<WorkspaceProps>(WORKSPACE_ID, (props, html) => (
+  <Shell {...props} steps={<ServerHtml html={html} />} />
+));
+```
+
+React の画面のディレクトリには `jsxImportSource: "react"` の tsconfig を置く（見本の `src/apps/workspace/tsconfig.json`）。React はこの画面にだけ届く。
+
+### assetUrl
+
+ページから読む CSS と JS の URL。開発中は `/src/client.ts`（Vite が変換したもの）、ビルドしたあとは `/assets/client.js` を返す。`honoPage` の `assets` に書いたものと同じパスを渡す。
+
+```tsx
+<script type="module" src={assetUrl("src/client.ts")} />
+```
+
+### 開発サーバーの再読み込み
+
+`@hono/vite-dev-server` 0.26.1 と Vite+ 1.4.0 の組み合わせでは、サーバーだけで使うファイル（画面など）を編集しても、ページが再読み込みされない。既定の `handleHotUpdate` が見る `mod.ssrModule` が、呼ばれた時点で空になっているため。`honoPage` はこれを差し替えている。自分の `handleHotUpdate` を使うときは `devServer.handleHotUpdate` に渡す。
+
+## フォルダ
+
+機能ごとに分けてあり、育ったらフォルダごと別のパッケージに切り出せる。フォルダをまたぐ import は `shared/` だけ。
+
+| フォルダ | 中身 |
+|---|---|
+| `src/islands/` | 島。Vite のプラグイン（`plugin.js`）、サーバーで包む（`server.ts`）、ブラウザで探して起動する（`client.ts`）、起動の描画の仕組み（`render.ts`） |
+| `src/react-screen/` | React の画面。置き場所を出す Hono の部品（`server.tsx`）、起動する React 側（`client.tsx`） |
+| `src/ssg/` | 静的書き出しと Worker のビルド、描画に失敗したらビルドを止める `failOnError` |
+| `src/dev-server/` | 開発サーバーの再読み込みの修正 |
+| `src/assets/` | 書き出す名前（`plugin.js`）と URL（`url.ts`） |
+| `src/shared/` | 島と React の画面が使う、JSON にできるかの検査 |
+
+`vite.config.ts` から読むファイル（`*.js` と `vite.d.ts`）は JS で書いている。理由はリポジトリの README の「パッケージの書き方」。
+
+## 開発
+
+```sh
+pnpm check   # 型チェック
+pnpm test    # テスト
+```
+
+見本アプリでの確かめ方は `examples/page/README.md`。

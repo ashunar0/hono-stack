@@ -1,2 +1,8 @@
 packages:
   - packages/*
+  - examples/*
+
+# 実行ファイルは npm のパッケージに入っているので、インストール時のスクリプトは動かさない
+allowBuilds:
+  esbuild: false
+  workerd: false

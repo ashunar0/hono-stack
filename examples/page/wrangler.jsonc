@@ -1,0 +1,8 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "example-page",
+  "compatibility_date": "2026-11-01",
+  "main": "dist-worker/index.js",
+  // dist にあるファイルはそのまま返り、無い URL だけ Worker が受ける
+  "assets": { "directory": "dist" }
+}

@@ -1,0 +1,48 @@
+{
+  "name": "@ashunar0/hono-stack-page",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/client.ts",
+    "./react": "./src/react.ts",
+    "./vite": {
+      "types": "./src/vite.d.ts",
+      "default": "./src/vite.js"
+    }
+  },
+  "scripts": {
+    "check": "tsc",
+    "test": "vp test run"
+  },
+  "dependencies": {
+    "@hono/vite-dev-server": "^0.26.1",
+    "@hono/vite-ssg": "^0.3.3"
+  },
+  "peerDependencies": {
+    "hono": "^5.0.2",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "vite": "*"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "hono": "^5.0.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.0.2",
+    "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",
+    "vite-plus": "1.4.0"
+  }
+}
