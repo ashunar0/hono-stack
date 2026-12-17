@@ -59,6 +59,19 @@ mdx({ jsxImportSource: "hono/jsx", ...mdxOptions({ shiki: { theme: "github-dark"
 
 MDX のモジュールは `default`（本文）、`meta`（自分で書いた `export const meta`）、`headings`（見出しの一覧）を出す。
 
+`mdxOptions` には、`.md` と同じ設定のほかに MDX だけの設定が 2 つある。どちらも既定は無効。
+
+| 設定 | すること |
+|---|---|
+| `frontmatter: true` | 先頭の YAML の frontmatter（`---`）を `export const meta` にする（`remark-frontmatter` と `remark-mdx-frontmatter`）。YAML は `.md` の `parseFrontmatter` と同じ js-yaml で読むので、日付は `Date` になる。frontmatter の無いファイルの `meta` は `undefined` |
+| `importImages: true` | 相対パスの画像（`![](media/a.webp)`、`./` は省略できる）を import に変え、Vite の asset にする。ビルドすると `assets/<名前>-<ハッシュ>.webp` に書き出され、`src` はその URL になる。4 KB 未満の画像は Vite が `data:` の URL にして埋め込む。`/` で始まるパスと URL はそのまま |
+
+```ts
+mdx({ jsxImportSource: "hono/jsx", ...mdxOptions({ frontmatter: true, importImages: true }) });
+```
+
+`importImages` は、ページのパッケージの Cloudflare の形（`examples/cloudflare`）で確かめた。Worker の側で import した画像は、`@cloudflare/vite-plugin` が client の出力に移す。Node の形（静的書き出し）では確かめていない。MDX がプロジェクトの外にあるときは、開発サーバーが画像を返せるように `server.fs.allow` に MDX の置き場所を足す。
+
 ```ts
 import * as v from "valibot";
 import { readMdxModules } from "@ashunar0/hono-stack-content";
@@ -69,6 +82,15 @@ const lessons = readMdxModules(
   v.object({ title: v.string() }),
 );
 // [{ slug: "intro", meta: { title: "..." }, headings: [...], Content }]
+```
+
+MDX を開いたときに読む（`eager` を付けない glob の）ときは、1 本ずつ `readMdxModule` で検証する。path は glob のキーで、エラーの文と slug に使う。
+
+```ts
+import { type MdxModule, readMdxModule } from "@ashunar0/hono-stack-content";
+
+const modules = import.meta.glob<MdxModule<MdxContent>>("./lessons/*.mdx");
+const lesson = readMdxModule(path, await modules[path](), v.object({ title: v.string() }));
 ```
 
 ### MDX の部品の props の検証（Hono JSX）
@@ -107,7 +129,7 @@ createMarkdownProcessor({
 | `mdxOptions` | MDX の compile に渡す設定を作る |
 | `contentPlugins` | remark-rehype の前と後に並べるプラグインの組。`createMarkdownProcessor` と `mdxOptions` が使う |
 | `remarkLinkCard`・`remarkFigure`・`rehypeLocalImage`・`lineMarks` | 上の「プラグイン」 |
-| 型 | `ContentPluginOptions`、`ContentPlugins`、`MarkdownHeading`、`ShikiConfig`、`MdxOptions`、`LinkCardOptions`、`LinkCardClassNames`、`LinkPreview`、`LocalImageOptions`、`ResolvedImage` |
+| 型 | `ContentPluginOptions`、`ContentPlugins`、`MarkdownHeading`、`ShikiConfig`、`MdxOptions`、`MdxContentOptions`、`MdxOnlyOptions`、`LinkCardOptions`、`LinkCardClassNames`、`LinkPreview`、`LocalImageOptions`、`ResolvedImage` |
 
 `.`（`src/index.ts`）
 
@@ -115,6 +137,7 @@ createMarkdownProcessor({
 |---|---|
 | `createMarkdownProcessor` | `.md` を HTML と見出しの一覧にする処理を組み立てる |
 | `readMdxModules` | `import.meta.glob` で読んだ MDX の meta を検証し、slug・見出しと一緒に返す |
+| `readMdxModule` | MDX のモジュール 1 本を `readMdxModules` と同じく検証する（開いたときに読む MDX 用） |
 | `parseFrontmatter` | YAML（`---`）か TOML（`+++`）の frontmatter と本文を分ける |
 | `toPlainText` | Markdown から記号・タグ・裸の URL を除いた文章を取り出す（検索の索引用） |
 | 型 | `MarkdownProcessor`、`MarkdownProcessorOptions`、`MarkdownRenderResult`、`MdxModule`、`MdxEntry`、`ParseFrontmatterOptions`、`ParseFrontmatterResult`、`ContentPluginOptions` と `MarkdownHeading`（`./config` と同じもの） |
@@ -133,7 +156,7 @@ createMarkdownProcessor({
 | フォルダ | 中身 | 依存 |
 |---|---|---|
 | `markdown/` | プラグインの並び（`pipeline.js`）、見出し（`headings.js`）、`.md` の処理（`processor.ts`）、frontmatter、平文 | → `shiki/`。`processor.ts` は `config` を通して `pipeline.js` を読む |
-| `mdx/` | MDX の設定（`options.js`）、見出しの export（`export-headings.js`）、meta の検証（`modules.ts`） | → `markdown/` |
+| `mdx/` | MDX の設定（`options.js`）、見出しの export（`export-headings.js`）、相対パスの画像の import（`import-images.js`）、meta の検証（`modules.ts`） | → `markdown/` |
 | `shiki/` | Shiki の読み込み、コードブロックの色付け、行の印（すべて JS） | なし |
 | `plugins/` | リンクカード、figure、相対パスの画像（すべて JS） | なし |
 | `hono/` | Hono JSX に依存するもの | なし |

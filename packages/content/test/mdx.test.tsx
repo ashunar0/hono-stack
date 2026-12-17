@@ -1,11 +1,11 @@
 /** @jsxImportSource hono/jsx */
-import { evaluate } from "@mdx-js/mdx";
+import { compile as compileToJs, evaluate } from "@mdx-js/mdx";
 import { jsx } from "hono/jsx";
 import * as runtime from "hono/jsx/jsx-runtime";
 import * as v from "valibot";
 import { describe, expect, test } from "vitest";
 import { lineMarks, mdxOptions, remarkLinkCard } from "../src/config.js";
-import { type MarkdownHeading, readMdxModules } from "../src/index";
+import { type MarkdownHeading, readMdxModule, readMdxModules } from "../src/index";
 import { contentPart, type MdxContent } from "../src/hono/index";
 
 type Module = { default: MdxContent; meta: unknown; headings?: MarkdownHeading[] };
@@ -110,5 +110,76 @@ describe("MDX", () => {
 		expect(() =>
 			readMdxModules({ "/b.mdx": { default: mod.default, meta: { title: "x" } } }, v.object({ title: v.string() })),
 		).toThrow("/b.mdx に headings が無い");
+	});
+
+	test("readMdxModule は 1 本だけを検証する（開いたときに読む MDX 用）", async () => {
+		const mod = await compile('export const meta = { title: "題名" }\n\n## 見出し\n');
+		const entry = readMdxModule("/content/lessons/js/intro.mdx", mod, v.object({ title: v.string() }));
+		expect(entry).toEqual({ slug: "intro", meta: { title: "題名" }, headings: entry.headings, Content: mod.default });
+		expect(() => readMdxModule("/a.mdx", mod, v.object({ title: v.number() }))).toThrow("/a.mdx の meta が不正");
+	});
+});
+
+describe("MDX の frontmatter（frontmatter: true）", () => {
+	test("YAML の frontmatter を export const meta にし、本文には出さない", async () => {
+		const mod = await compile("---\ntitle: 配列\ndate: 2026-12-17\ntags: [js]\n---\n\n## 見出し\n", {
+			frontmatter: true,
+		});
+		// .md の parseFrontmatter と同じ js-yaml で読むので、日付は Date になる
+		expect(mod.meta).toEqual({ title: "配列", date: new Date("2026-12-17"), tags: ["js"] });
+		const html = await render(mod);
+		expect(html).not.toContain("title");
+		expect(mod.headings).toEqual([{ depth: 2, slug: "見出し", text: "見出し" }]);
+	});
+
+	test("frontmatter の無いファイルの meta は undefined", async () => {
+		const mod = await compile("## 見出し\n", { frontmatter: true });
+		expect(mod.meta).toBeUndefined();
+	});
+
+	test("既定では読まない（--- は区切り線と段落になる）", async () => {
+		const mod = await compile("---\ntitle: 配列\n---\n");
+		expect(mod.meta).toBeUndefined();
+		expect(await render(mod)).toContain("<hr/>");
+	});
+});
+
+describe("MDX の相対パスの画像（importImages: true）", () => {
+	const toJs = async (source: string, importImages = true) =>
+		String(await compileToJs(source, { jsxImportSource: "hono/jsx", ...mdxOptions({ importImages }) }));
+
+	test("相対パスの画像を import し、その値を src にする", async () => {
+		const js = await toJs('![箱](media/box.webp "題")\n\n![箱](./media/box.webp)\n\n![図](../shared/a%20b.svg)\n');
+		expect(js).toContain('import _image0 from "./media/box.webp";');
+		expect(js).toContain('import _image1 from "../shared/a b.svg";');
+		// 同じ画像は 1 回だけ import する
+		expect(js.match(/from "\.\/media\/box\.webp"/g)).toHaveLength(1);
+		expect(js).toMatch(/_components\.img, \{\s*src: _image0,\s*alt: "箱",\s*title: "題"\s*\}\)/);
+		expect(js).toMatch(/src: _image1,\s*alt: "図"/);
+	});
+
+	test("絶対パス・URL・data: の画像はそのまま", async () => {
+		const js = await toJs("![a](/a.png)\n\n![b](https://example.com/b.png)\n\n![c](data:image/png;base64,AA)\n");
+		expect(js).not.toContain("import _image");
+		expect(js).toContain('src: "/a.png"');
+		expect(js).toContain('src: "https://example.com/b.png"');
+	});
+
+	test("既定では import しない", async () => {
+		const js = await toJs("![a](media/a.webp)\n", false);
+		expect(js).not.toContain("import _image");
+		expect(js).toContain('src: "media/a.webp"');
+	});
+
+	test("描くと、import した URL が src に入る", async () => {
+		const js = await toJs("![箱](media/box.webp)\n");
+		const { default: Content } = await import(
+			`data:text/javascript,${encodeURIComponent(
+				js
+					.replace('import _image0 from "./media/box.webp";', 'const _image0 = "/assets/box-abc.webp";')
+					.replace(/from "hono\/jsx\/jsx-runtime"/, `from ${JSON.stringify(import.meta.resolve("hono/jsx/jsx-runtime"))}`),
+			)}`
+		);
+		expect(String(await jsx(Content, {}).toString())).toBe('<p><img src="/assets/box-abc.webp" alt="箱"/></p>');
 	});
 });

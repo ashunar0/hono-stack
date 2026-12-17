@@ -32,6 +32,8 @@ export type Checks = [
 	Check<Same<Entry.MarkdownHeading, Headings.MarkdownHeading>>,
 	Check<Same<Entry.ShikiConfig, RehypeShiki.ShikiConfig>>,
 	Check<Same<Entry.MdxOptions, Options.MdxOptions>>,
+	Check<Same<Entry.MdxOnlyOptions, Options.MdxOnlyOptions>>,
+	Check<Same<Entry.MdxContentOptions, Options.MdxContentOptions>>,
 	Check<Same<Entry.LinkPreview, LinkCard.LinkPreview>>,
 	Check<Same<Entry.LinkCardOptions, LinkCard.LinkCardOptions>>,
 	Check<Same<Entry.LinkCardClassNames, LinkCard.LinkCardClassNames>>,

@@ -17,4 +17,4 @@ export {
 export { toPlainText } from "./markdown/plain-text";
 
 // MDX の meta を検証して読む
-export { readMdxModules, type MdxEntry, type MdxModule } from "./mdx/modules";
+export { readMdxModule, readMdxModules, type MdxEntry, type MdxModule } from "./mdx/modules";

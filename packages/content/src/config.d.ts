@@ -72,6 +72,19 @@ export type ContentPlugins = {
  */
 export function contentPlugins(options: ContentPluginOptions, mode: { mdx: boolean }): ContentPlugins;
 
+/** MDX だけにある設定。 */
+export type MdxOnlyOptions = {
+	/**
+	 * 先頭の YAML の frontmatter（`---`）を `export const meta` にする。既定は無効（`export const meta` を自分で書く）。
+	 * YAML は .md の parseFrontmatter と同じ js-yaml で読む。frontmatter の無いファイルの meta は undefined。
+	 */
+	frontmatter?: boolean;
+	/** 相対パスの画像（`![](media/a.webp)`）を import に変え、Vite の asset にする。既定は無効。 */
+	importImages?: boolean;
+};
+
+export type MdxContentOptions = ContentPluginOptions & MdxOnlyOptions;
+
 export type MdxOptions = {
 	remarkPlugins: PluggableList;
 	rehypePlugins: PluggableList;
@@ -83,8 +96,9 @@ export type MdxOptions = {
  * 見出しの一覧は、MDX のモジュールから `export const headings` として読める。
  *
  *   mdx({ jsxImportSource: "hono/jsx", ...mdxOptions({ shiki: { theme: "github-dark" } }) })
+ *   mdx({ jsxImportSource: "hono/jsx", ...mdxOptions({ frontmatter: true, importImages: true }) })
  */
-export function mdxOptions(options?: ContentPluginOptions): MdxOptions;
+export function mdxOptions(options?: MdxContentOptions): MdxOptions;
 
 /**
  * Shiki の transformer。行末の `// [!code ++]` の行に `diff add`、`// [!code highlight]` の行に
