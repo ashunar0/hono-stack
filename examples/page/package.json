@@ -7,7 +7,7 @@
     "build": "vp build && vp build --ssr src/index.ts --outDir dist-worker",
     "preview": "pnpm build && wrangler dev",
     "check": "tsc && tsc -p src/apps/workspace",
-    "test": "node test/run.mjs"
+    "test": "pnpm build && node test/run.mjs"
   },
   "dependencies": {
     "@ashunar0/hono-stack-page": "workspace:*",

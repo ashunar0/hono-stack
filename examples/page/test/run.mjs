@@ -1,5 +1,5 @@
 // 開発サーバーと、ビルドしたもの（静的なファイル + Worker）の両方をブラウザで確かめる。
-// 先に `pnpm build` しておく。hono-islands の test/run.mjs を元にしている。
+// `pnpm test` はビルドしてからこのファイルを動かす。hono-islands の test/run.mjs を元にしている。
 import { spawnSync, spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
