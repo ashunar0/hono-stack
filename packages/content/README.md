@@ -144,7 +144,7 @@ createMarkdownProcessor({
 
 - Prism、画像の収集（`remark-collect-images`・`rehype-images`）、プラグインを文字列で読み込む仕組み、ベンチマーク用の分岐を持たない。画像の収集は vfile に path が無いと何もしないので、ashunar0-site の出力は変わらない
 - Shiki の正規表現エンジンは Node 用だけを読み込む（Cloudflare Workers 用の切り替えは無い）。色付けはビルドのときに走らせる前提
-- MDX の見出しの `{frontmatter.x}` を frontmatter の値に置き換える処理は無い。MDX の見出しに式を書くと、目次と id には式の中身の文字（`{1 + 1}` なら `1 + 1`）が入る
+- MDX の見出しの `{frontmatter.x}` を frontmatter の値に置き換える処理は無い。MDX の見出しに式を書くと、目次と id には式の中身の文字（`{1 + 1}` なら `1 + 1`）が入る。そのため、**MDX の見出しには式を書かない**（2026-12-17 に決めた）
 - JSX で書いた見出し（`<h2>`）は、MDX では目次に入らない（Astro の MDX と同じ）
 
 写したファイルの先頭に、元のファイルと変えたところを書いている。
