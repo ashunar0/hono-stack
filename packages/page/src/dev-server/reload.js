@@ -8,7 +8,12 @@
  * @returns {import("vite").ModuleNode[] | void}
  */
 export function reloadOnServerChange({ server, file, modules }) {
-  const inBrowser = server.environments.client.moduleGraph.getModulesByFile(file)?.size;
+  // id の無い項目は数えない。Tailwind v4 の Vite プラグインは、クラスを拾うために読む tsx を
+  // CSS の依存としてクライアントのグラフに入れる（id が null、type が asset）。これを数えると、
+  // サーバーだけで使う画面でも「ブラウザが読んでいる」と判定され、再読み込みされない
+  const inBrowser = [...(server.environments.client.moduleGraph.getModulesByFile(file) ?? [])].some(
+    (mod) => mod.id,
+  );
   // ブラウザが読んでいるファイルは、Vite の HMR に任せる
   if (modules.length === 0 || inBrowser) return;
   server.hot.send({ type: "full-reload" });

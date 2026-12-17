@@ -54,6 +54,8 @@ export default defineConfig({
 "build": "vite build && vite build --ssr src/index.ts --outDir dist-worker"
 ```
 
+Vite+ を使い、アプリがワークスペースの root にあるとき（root の `pnpm-workspace.yaml` にほかのパッケージも入っているとき）は、`vite.config.ts` に `defaultPackage: "."` を書く。Vite+ は設定ファイルを実行せずに読み、`build` などの設定が書いてあるかでアプリのパッケージを見分ける。build の設定が `honoPage` の中に移ると root がアプリに見えなくなり、`vp build` や `vp dev` が対象を選ばせて止まる。この判定はパッケージの側では直せない。
+
 ### 島
 
 1 ファイルに部品 1 つ、default export で `*.island.tsx` に書く。起動の条件は `export const start` に書く（`load` / `idle` / `visible`、省略すると `load`）。
@@ -124,7 +126,7 @@ React の画面のディレクトリには `jsxImportSource: "react"` の tsconf
 
 ### 開発サーバーの再読み込み
 
-`@hono/vite-dev-server` 0.26.1 と Vite+ 1.4.0 の組み合わせでは、サーバーだけで使うファイル（画面など）を編集しても、ページが再読み込みされない。既定の `handleHotUpdate` が見る `mod.ssrModule` が、呼ばれた時点で空になっているため。`honoPage` はこれを差し替えている。自分の `handleHotUpdate` を使うときは `devServer.handleHotUpdate` に渡す。
+`@hono/vite-dev-server` 0.26.1 と Vite+ 1.4.0 の組み合わせでは、サーバーだけで使うファイル（画面など）を編集しても、ページが再読み込みされない。既定の `handleHotUpdate` が見る `mod.ssrModule` が、呼ばれた時点で空になっているため。`honoPage` はこれを差し替えている。差し替えた判定は、ブラウザのモジュールグラフに id のある項目があるファイルだけを「ブラウザが読んでいる」とみなす。Tailwind v4 の Vite プラグインは、クラスを拾うために読む tsx を CSS の依存（id の無い項目）としてグラフに入れるので、それは数えない。自分の `handleHotUpdate` を使うときは `devServer.handleHotUpdate` に渡す。
 
 ## フォルダ
 
