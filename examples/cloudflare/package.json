@@ -1,0 +1,31 @@
+{
+  "name": "example-cloudflare",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "cf workers types && tsc && tsc -p src/apps/editor",
+    "test": "vite build && node test/run.mjs"
+  },
+  "dependencies": {
+    "@ashunar0/hono-stack-content": "workspace:*",
+    "@ashunar0/hono-stack-page": "workspace:*",
+    "hono": "^5.0.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "valibot": "^1.6.0"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "2.0.3",
+    "@mdx-js/rollup": "^3.1.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "cf": "^1.1.0",
+    "playwright": "^1.66.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4"
+  }
+}

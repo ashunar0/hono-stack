@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "target": "es2024",
+    "lib": ["esnext", "DOM", "DOM.Iterable"],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "paths": { "@/*": ["./src/*"] },
+    "strict": true,
+    "noEmit": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
+    "jsx": "react-jsx",
+    "jsxImportSource": "hono/jsx",
+    "types": ["vite/client", "node"]
+  },
+  // .cloudflare/types/index.d.ts は Env と Workers の型。`cf workers types` が作る（pnpm check の最初に走る）
+  "include": ["src", "vite.config.ts", "cloudflare.config.ts", ".cloudflare/types/index.d.ts"],
+  "exclude": ["src/apps"]
+}

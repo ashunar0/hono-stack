@@ -6,3 +6,13 @@ packages:
 allowBuilds:
   esbuild: false
   workerd: false
+
+# @hono/vite-dev-server と @hono/vite-ssg は vite を import するのに、依存に書いていない。
+# 書かないと、ワークスペースに 2 つある vite（Vite+ と、examples/cloudflare の素の vite）のどちらを読むかが巻き上げの順で決まる
+packageExtensions:
+  "@hono/vite-dev-server":
+    peerDependencies:
+      vite: "*"
+  "@hono/vite-ssg":
+    peerDependencies:
+      vite: "*"

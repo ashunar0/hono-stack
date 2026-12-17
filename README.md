@@ -12,8 +12,16 @@ pnpm add github:ashunar0/hono-stack#<タグ>&path:/packages/<パッケージ>
 
 | パッケージ | 中身 |
 |---|---|
+| [`packages/page`](./packages/page)（`@ashunar0/hono-stack-page`） | 島、Hono のページの中の React の画面、Vite の設定（Node で描いて静的に書き出す形と、`@cloudflare/vite-plugin` と並べて workerd で描く形） |
 | [`packages/content`](./packages/content)（`@ashunar0/hono-stack-content`） | Markdown と MDX を HTML にする remark / rehype プラグインの組、コードの色付け、見出しの取り出し |
 | [`packages/icons`](./packages/icons)（`@ashunar0/hono-stack-icons`） | lucide のアイコン（`@lucide/icons` のデータ）を Hono JSX の `<svg>` にする部品 |
+
+見本アプリ:
+
+| 見本 | 中身 |
+|---|---|
+| [`examples/page`](./examples/page) | page の Node の形。開発は `@hono/vite-dev-server`、静的書き出しとリクエストごとに描く Worker |
+| [`examples/cloudflare`](./examples/cloudflare) | page の Cloudflare の形。`@cloudflare/vite-plugin` + `cloudflare.config.ts`、Durable Object、島、React の画面、プロジェクトの外の MDX（`examples/cloudflare-content`） |
 
 ## 開発
 

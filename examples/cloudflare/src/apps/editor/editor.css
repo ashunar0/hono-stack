@@ -1,0 +1,4 @@
+/* 入口の JS が import する CSS。ビルドすると assets/editor.css に分かれて出る */
+.editor textarea {
+  outline: 3px solid rgb(0, 128, 0);
+}
