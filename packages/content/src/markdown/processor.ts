@@ -3,7 +3,7 @@
  * MIT License, Copyright (c) 2021 Fred K. Schott。全文は packages/content/LICENSE-astro
  *
  * 変えたところ:
- * - プラグインの組を pipeline.ts に出し、MDX と同じ組を使えるようにした
+ * - プラグインの組を pipeline.js に出し、MDX と同じ組を使えるようにした
  * - Prism、画像の収集（remark-collect-images・rehype-images）、プラグインを文字列で読み込む仕組み、
  *   ベンチマーク用の分岐を捨てた。画像の収集は vfile に path が無いと何もしないため、
  *   path を渡さずに呼んでいた ashunar0-site とは出力が変わらない
@@ -16,8 +16,7 @@ import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
 import { unified } from "unified";
 import { VFile } from "vfile";
-import type { MarkdownHeading } from "./headings";
-import { type ContentPluginOptions, contentPlugins } from "./pipeline";
+import { type ContentPluginOptions, contentPlugins, type MarkdownHeading } from "../config";
 
 export type MarkdownProcessorOptions = ContentPluginOptions & {
 	/** remark-rehype に渡す設定。allowDangerousHtml は常に有効。 */

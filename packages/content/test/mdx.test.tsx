@@ -4,7 +4,8 @@ import { jsx } from "hono/jsx";
 import * as runtime from "hono/jsx/jsx-runtime";
 import * as v from "valibot";
 import { describe, expect, test } from "vitest";
-import { lineMarks, type MarkdownHeading, mdxOptions, readMdxModules, remarkLinkCard } from "../src/index";
+import { lineMarks, mdxOptions, remarkLinkCard } from "../src/config.js";
+import { type MarkdownHeading, readMdxModules } from "../src/index";
 import { contentPart, type MdxContent } from "../src/hono/index";
 
 type Module = { default: MdxContent; meta: unknown; headings?: MarkdownHeading[] };

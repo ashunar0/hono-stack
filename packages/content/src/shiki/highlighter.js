@@ -8,64 +8,55 @@
  * - codeToHtml と、キャッシュを消す関数（clearShikiHighlighterCache）を捨てた。外から使うのは codeToHast だけ
  * - 出力の pre の class は Astro と同じ astro-code のまま。Astro 版と同じ HTML を出すため
  */
-import type { Root } from "hast";
-import {
-	type BuiltinTheme,
-	createCssVariablesTheme,
-	createHighlighter,
-	type HighlighterCoreOptions,
-	isSpecialLang,
-	type LanguageRegistration,
-	type ShikiTransformer,
-	type ThemeRegistration,
-	type ThemeRegistrationRaw,
-} from "shiki";
+import { createCssVariablesTheme, createHighlighter, isSpecialLang } from "shiki";
 import { createOnigurumaEngine } from "shiki/engine/oniguruma";
 
-export type ThemePresets = BuiltinTheme | "css-variables";
-type Theme = ThemePresets | ThemeRegistration | ThemeRegistrationRaw;
+/** @import { Root } from "hast" */
+/** @import { BuiltinTheme, HighlighterCoreOptions, LanguageRegistration, ShikiTransformer, ThemeRegistration, ThemeRegistrationRaw } from "shiki" */
 
-export type CreateShikiHighlighterOptions = {
-	langs?: LanguageRegistration[];
-	theme?: Theme;
-	themes?: Record<string, Theme>;
-	langAlias?: HighlighterCoreOptions["langAlias"];
-};
+/** @typedef {BuiltinTheme | "css-variables"} ThemePresets */
+/** @typedef {ThemePresets | ThemeRegistration | ThemeRegistrationRaw} Theme */
 
-export type ShikiHighlightOptions = {
-	/** pre で包まず、code の要素だけを返す。 */
-	inline?: boolean;
-	/**
-	 * 長い行の折り返し。
-	 * - true: 折り返す
-	 * - false / 省略: 折り返さず横にスクロールする
-	 * - null: overflow の style を付けない
-	 */
-	wrap?: boolean | null;
-	/** themes を渡したとき、既定の色に使うテーマの名前。 */
-	defaultColor?: "light" | "dark" | string | false;
-	/** 出力の hast を書き換える Shiki の transformer。 */
-	transformers?: ShikiTransformer[];
-	/** pre に足す属性。 */
-	attributes?: Record<string, string>;
-	/** コードフェンスの言語名のあとに書いた文字列。transformer が this.options.meta.__raw で読む。 */
-	meta?: string;
-};
+/**
+ * @typedef {object} CreateShikiHighlighterOptions
+ * @property {LanguageRegistration[]} [langs]
+ * @property {Theme} [theme]
+ * @property {Record<string, Theme>} [themes]
+ * @property {HighlighterCoreOptions["langAlias"]} [langAlias]
+ */
 
-export type ShikiHighlighter = {
-	codeToHast(code: string, lang?: string, options?: ShikiHighlightOptions): Promise<Root>;
-};
+/**
+ * @typedef {object} ShikiHighlightOptions
+ * @property {boolean} [inline] pre で包まず、code の要素だけを返す。
+ * @property {boolean | null} [wrap]
+ *   長い行の折り返し。true: 折り返す / false・省略: 折り返さず横にスクロールする / null: overflow の style を付けない
+ * @property {"light" | "dark" | string | false} [defaultColor] themes を渡したとき、既定の色に使うテーマの名前。
+ * @property {ShikiTransformer[]} [transformers] 出力の hast を書き換える Shiki の transformer。
+ * @property {Record<string, string>} [attributes] pre に足す属性。
+ * @property {string} [meta] コードフェンスの言語名のあとに書いた文字列。transformer が this.options.meta.__raw で読む。
+ */
 
-let _cssVariablesTheme: ReturnType<typeof createCssVariablesTheme> | undefined;
+/**
+ * @typedef {object} ShikiHighlighter
+ * @property {(code: string, lang?: string, options?: ShikiHighlightOptions) => Promise<Root>} codeToHast
+ */
+
+/** @type {ReturnType<typeof createCssVariablesTheme> | undefined} */
+let _cssVariablesTheme;
 const cssVariablesTheme = () =>
 	(_cssVariablesTheme ??= createCssVariablesTheme({ variablePrefix: "--astro-code-" }));
 
-/** 同じテーマと別名の組なら、Shiki の読み込みを 1 回で済ませる。 */
-const cachedHighlighters = new Map<string, ReturnType<typeof createShikiHighlighterInternal>>();
+/**
+ * 同じテーマと別名の組なら、Shiki の読み込みを 1 回で済ませる。
+ * @type {Map<string, ReturnType<typeof createShikiHighlighterInternal>>}
+ */
+const cachedHighlighters = new Map();
 
-export function createShikiHighlighter(
-	options?: CreateShikiHighlighterOptions,
-): Promise<ShikiHighlighter> {
+/**
+ * @param {CreateShikiHighlighterOptions} [options]
+ * @returns {Promise<ShikiHighlighter>}
+ */
+export function createShikiHighlighter(options) {
 	const key = getCacheKey(options);
 	let highlighterPromise = cachedHighlighters.get(key);
 	if (!highlighterPromise) {
@@ -75,8 +66,10 @@ export function createShikiHighlighter(
 	return ensureLanguagesLoaded(highlighterPromise, options?.langs);
 }
 
-function getCacheKey(options: CreateShikiHighlighterOptions | undefined): string {
-	const keyCache: unknown[] = [];
+/** @param {CreateShikiHighlighterOptions | undefined} options */
+function getCacheKey(options) {
+	/** @type {unknown[]} */
+	const keyCache = [];
 	const { theme, themes, langAlias } = options ?? {};
 	if (theme) keyCache.push(theme);
 	if (themes) keyCache.push(Object.entries(themes).sort());
@@ -84,12 +77,13 @@ function getCacheKey(options: CreateShikiHighlighterOptions | undefined): string
 	return keyCache.length > 0 ? JSON.stringify(keyCache) : "";
 }
 
-type InternalHighlighter = Awaited<ReturnType<typeof createShikiHighlighterInternal>>;
+/** @typedef {Awaited<ReturnType<typeof createShikiHighlighterInternal>>} InternalHighlighter */
 
-async function ensureLanguagesLoaded(
-	promise: Promise<InternalHighlighter>,
-	langs: LanguageRegistration[] | undefined,
-): Promise<InternalHighlighter> {
+/**
+ * @param {Promise<InternalHighlighter>} promise
+ * @param {LanguageRegistration[] | undefined} langs
+ */
+async function ensureLanguagesLoaded(promise, langs) {
 	const highlighter = await promise;
 	if (!langs) return highlighter;
 
@@ -103,14 +97,16 @@ async function ensureLanguagesLoaded(
 	return highlighter;
 }
 
-let shikiEngine: ReturnType<typeof createOnigurumaEngine> | undefined;
+/** @type {ReturnType<typeof createOnigurumaEngine> | undefined} */
+let shikiEngine;
 
+/** @param {CreateShikiHighlighterOptions} [options] */
 async function createShikiHighlighterInternal({
 	langs = [],
 	theme = "github-dark",
 	themes = {},
 	langAlias = {},
-}: CreateShikiHighlighterOptions = {}) {
+} = {}) {
 	const resolvedTheme = theme === "css-variables" ? cssVariablesTheme() : theme;
 	shikiEngine ??= createOnigurumaEngine(import("shiki/wasm"));
 
@@ -121,16 +117,18 @@ async function createShikiHighlighterInternal({
 		engine: await shikiEngine,
 	});
 
-	async function codeToHast(
-		code: string,
-		lang = "plaintext",
-		options: ShikiHighlightOptions = {},
-	): Promise<Root> {
+	/**
+	 * @param {string} code
+	 * @param {string} [lang]
+	 * @param {ShikiHighlightOptions} [options]
+	 * @returns {Promise<Root>}
+	 */
+	async function codeToHast(code, lang = "plaintext", options = {}) {
 		const resolvedLang = langAlias[lang] ?? lang;
 		const loadedLanguages = highlighter.getLoadedLanguages();
 		if (!isSpecialLang(lang) && !loadedLanguages.includes(resolvedLang)) {
 			try {
-				await highlighter.loadLanguage(resolvedLang as Parameters<typeof highlighter.loadLanguage>[0]);
+				await highlighter.loadLanguage(/** @type {any} */ (resolvedLang));
 			} catch {
 				const langStr =
 					lang === resolvedLang ? `"${lang}"` : `"${lang}" (aliased to "${resolvedLang}")`;
@@ -140,13 +138,11 @@ async function createShikiHighlighterInternal({
 		}
 
 		code = code.replace(/(?:\r\n|\r|\n)$/, "");
-		const themeOptions = Object.values(themes).length
-			? { themes }
-			: { theme: resolvedTheme };
+		const themeOptions = Object.values(themes).length ? { themes } : { theme: resolvedTheme };
 		const inline = options.inline ?? false;
 
 		return highlighter.codeToHast(code, {
-			...(themeOptions as { theme: ThemeRegistration }),
+			.../** @type {{ theme: ThemeRegistration }} */ (themeOptions),
 			defaultColor: options.defaultColor,
 			lang,
 			meta: options.meta ? { __raw: options.meta } : undefined,
@@ -200,7 +196,7 @@ async function createShikiHighlighterInternal({
 						}
 					},
 					code(node) {
-						if (inline) return node.children[0] as typeof node;
+						if (inline) return /** @type {typeof node} */ (node.children[0]);
 					},
 				},
 				...(options.transformers ?? []),
@@ -215,6 +211,10 @@ async function createShikiHighlighterInternal({
 	};
 }
 
-function normalizePropAsString(value: unknown): string | undefined {
-	return Array.isArray(value) ? value.join(" ") : (value as string | undefined);
+/**
+ * @param {unknown} value
+ * @returns {string | undefined}
+ */
+function normalizePropAsString(value) {
+	return Array.isArray(value) ? value.join(" ") : /** @type {string | undefined} */ (value);
 }

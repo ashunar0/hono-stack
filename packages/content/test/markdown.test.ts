@@ -1,13 +1,6 @@
 import { describe, expect, test } from "vitest";
-import {
-	createMarkdownProcessor,
-	lineMarks,
-	parseFrontmatter,
-	rehypeLocalImage,
-	remarkFigure,
-	remarkLinkCard,
-	toPlainText,
-} from "../src/index";
+import { lineMarks, rehypeLocalImage, remarkFigure, remarkLinkCard } from "../src/config.js";
+import { createMarkdownProcessor, parseFrontmatter, toPlainText } from "../src/index";
 
 describe("createMarkdownProcessor", () => {
 	test("GFM・smartypants・Shiki・見出しの id を通す", async () => {

@@ -6,31 +6,35 @@
  * - 色付けしない言語（excludeLangs）を、引数の 2 つ目から設定の中に移した
  * - Shiki が文字列を返す場合の分岐を捨てた。ここの Shiki は hast だけを返す
  */
-import type { Element, ElementContent, Root } from "hast";
 import { toText } from "hast-util-to-text";
 import { visitParents } from "unist-util-visit-parents";
-import {
-	type CreateShikiHighlighterOptions,
-	createShikiHighlighter,
-	type ShikiHighlightOptions,
-} from "./highlighter";
+import { createShikiHighlighter } from "./highlighter.js";
 
-export type ShikiConfig = CreateShikiHighlighterOptions &
-	Pick<ShikiHighlightOptions, "wrap" | "defaultColor" | "transformers"> & {
-		/** 色付けしない言語。math は常に色付けしない。 */
-		excludeLangs?: string[];
-	};
+/** @import { Element, ElementContent, Root } from "hast" */
+/** @import { CreateShikiHighlighterOptions, ShikiHighlightOptions } from "./highlighter.js" */
+
+/**
+ * @typedef {CreateShikiHighlighterOptions
+ *   & Pick<ShikiHighlightOptions, "wrap" | "defaultColor" | "transformers">
+ *   & { excludeLangs?: string[] }} ShikiConfig
+ *   excludeLangs は色付けしない言語。math は常に色付けしない。
+ */
 
 /** 数式は rehype-katex などが後で描くので、色付けで壊さない。 */
 const defaultExcludeLanguages = ["math"];
 
 const languagePattern = /\blanguage-(\S+)\b/;
 
-/** pre > code のコードブロックを Shiki で色付けした pre に差し替える。 */
-export function rehypeShiki(config: ShikiConfig = {}) {
-	let highlighterAsync: ReturnType<typeof createShikiHighlighter> | undefined;
+/**
+ * pre > code のコードブロックを Shiki で色付けした pre に差し替える。
+ * @param {ShikiConfig} [config]
+ */
+export function rehypeShiki(config = {}) {
+	/** @type {ReturnType<typeof createShikiHighlighter> | undefined} */
+	let highlighterAsync;
 
-	return async (tree: Root) => {
+	/** @param {Root} tree */
+	return async (tree) => {
 		highlighterAsync ??= createShikiHighlighter({
 			langs: config.langs,
 			theme: config.theme,
@@ -40,14 +44,15 @@ export function rehypeShiki(config: ShikiConfig = {}) {
 		const highlighter = await highlighterAsync;
 		const excludeLanguages = [...defaultExcludeLanguages, ...(config.excludeLangs ?? [])];
 
-		const nodes: { node: Element; language: string; parent: Element; grandParent: Element | Root }[] =
-			[];
+		/** @type {{ node: Element; language: string; parent: Element; grandParent: Element | Root }[]} */
+		const nodes = [];
 		visitParents(tree, { type: "element", tagName: "code" }, (node, ancestors) => {
 			const parent = ancestors.at(-1);
 			if (parent?.type !== "element" || parent.tagName !== "pre") return;
 			if (parent.children.length !== 1) return;
 
-			let languageMatch: RegExpExecArray | null | undefined;
+			/** @type {RegExpExecArray | null | undefined} */
+			let languageMatch;
 			const { className } = node.properties;
 			if (typeof className === "string") {
 				languageMatch = languagePattern.exec(className);
@@ -66,15 +71,15 @@ export function rehypeShiki(config: ShikiConfig = {}) {
 				node,
 				language,
 				parent,
-				grandParent: ancestors.at(-2) as Element | Root,
+				grandParent: /** @type {Element | Root} */ (ancestors.at(-2)),
 			});
 		});
 
 		for (const { node, language, grandParent, parent } of nodes) {
 			// remark-rehype は meta を data.meta に、MDX の一部のプラグインは properties.metastring に置く
 			const meta =
-				(node.data as { meta?: string } | undefined)?.meta ??
-				(node.properties.metastring as string | undefined) ??
+				/** @type {{ meta?: string } | undefined} */ (node.data)?.meta ??
+				/** @type {string | undefined} */ (node.properties.metastring) ??
 				undefined;
 			const code = toText(node, { whitespace: "pre" });
 			const result = await highlighter.codeToHast(code, language, {
@@ -84,7 +89,7 @@ export function rehypeShiki(config: ShikiConfig = {}) {
 				transformers: config.transformers,
 			});
 
-			const replacement = result.children[0] as ElementContent;
+			const replacement = /** @type {ElementContent} */ (result.children[0]);
 			const index = grandParent.children.indexOf(parent);
 			grandParent.children[index] = replacement;
 		}

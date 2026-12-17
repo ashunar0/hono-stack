@@ -9,17 +9,14 @@
  * 役割が違うので title の方を使う。title がなければ何もしない。
  */
 
-/** mdast の必要な部分だけ。unified の型を引くほどの構造ではない。 */
-interface Node {
-	type: string;
-	title?: string | null;
-	value?: string;
-	children?: Node[];
-	data?: { hName?: string };
-}
+/**
+ * mdast の必要な部分だけ。unified の型を引くほどの構造ではない。
+ * @typedef {{ type: string; title?: string | null; value?: string; children?: Node[]; data?: { hName?: string } }} Node
+ */
 
 export function remarkFigure() {
-	return (tree: Node) => {
+	/** @param {Node} tree */
+	return (tree) => {
 		// 単独の画像は本文直下の段落にしか現れないので、根の子だけ見れば足りる
 		for (const node of tree.children ?? []) {
 			if (node.type !== "paragraph" || node.children?.length !== 1) continue;

@@ -14,14 +14,12 @@ import { basename, join } from "node:path";
 import { parseFrontmatter as astroParseFrontmatter } from "@astrojs/markdown-remark";
 import { describe, expect, test } from "vitest";
 import {
-	createMarkdownProcessor,
 	type LinkPreview,
-	parseFrontmatter,
 	rehypeLocalImage,
 	remarkFigure,
 	remarkLinkCard,
-	toPlainText,
-} from "../src/index";
+} from "../src/config.js";
+import { createMarkdownProcessor, parseFrontmatter, toPlainText } from "../src/index";
 
 const SITE_DIR = process.env.SITE_DIR ?? join(homedir(), "dev/prd/ashunar0-site-hono");
 const CONTENT_DIR = process.env.CONTENT_DIR ?? join(homedir(), "dev/prd/ashunar0-content");

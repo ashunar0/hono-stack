@@ -1,3 +1,6 @@
+// アプリのコードから呼ぶものの入口（"."）。Vite が変換するので TS で書く。
+// vite.config.ts から読むもの（mdxOptions、プラグイン）は "./config"（config.js）にある
+
 // .md を HTML にする
 export {
 	createMarkdownProcessor,
@@ -5,8 +8,7 @@ export {
 	type MarkdownProcessorOptions,
 	type MarkdownRenderResult,
 } from "./markdown/processor";
-export type { ContentPluginOptions } from "./markdown/pipeline";
-export type { MarkdownHeading } from "./markdown/headings";
+export type { ContentPluginOptions, MarkdownHeading } from "./config";
 export {
 	parseFrontmatter,
 	type ParseFrontmatterOptions,
@@ -14,19 +16,5 @@ export {
 } from "./markdown/frontmatter";
 export { toPlainText } from "./markdown/plain-text";
 
-// MDX に .md と同じプラグインの組を渡す
-export { mdxOptions, type MdxOptions } from "./mdx/options";
+// MDX の meta を検証して読む
 export { readMdxModules, type MdxEntry, type MdxModule } from "./mdx/modules";
-
-// Shiki の設定と transformer
-export type { ShikiConfig } from "./shiki/rehype-shiki";
-export { lineMarks } from "./shiki/line-marks";
-
-// remark / rehype プラグイン（remarkPlugins / rehypePlugins に渡す）
-export { remarkFigure } from "./plugins/figure";
-export { remarkLinkCard, type LinkCardOptions, type LinkPreview } from "./plugins/link-card";
-export {
-	rehypeLocalImage,
-	type LocalImageOptions,
-	type ResolvedImage,
-} from "./plugins/local-image";

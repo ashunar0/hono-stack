@@ -1,7 +1,7 @@
 /*
  * 元: gs-textbook（ashunar0/gs-textbook）の astro.config.mjs の lineMarks
  */
-import type { ShikiTransformer } from "shiki";
+/** @import { ShikiTransformer } from "shiki" */
 
 /**
  * 行末の `// [!code ++]` / `// [!code highlight]` を読んで、行に class を付ける。
@@ -18,24 +18,28 @@ import type { ShikiTransformer } from "shiki";
  */
 const MARK = /\s*(?:\/\/|\/\*|<!--)\s*\[!code (\+\+|highlight)\]\s*(?:\*\/|-->)?\s*$/;
 
-type Mark = "++" | "highlight";
+/** @typedef {"++" | "highlight"} Mark */
 
-const MARK_CLASS: Record<Mark, string[]> = { "++": ["diff", "add"], highlight: ["highlighted"] };
+/** @type {Record<Mark, string[]>} */
+const MARK_CLASS = { "++": ["diff", "add"], highlight: ["highlighted"] };
 
 /**
  * 1 回の描画で読んだ印（行番号 → 印）。preprocess で読み、line / pre で使う。
  * `this.meta` はその 1 回の描画にだけ付いてくるので、それを鍵にする
+ * @type {WeakMap<object, Map<number, Mark>>}
  */
-const marksOf = new WeakMap<object, Map<number, Mark>>();
+const marksOf = new WeakMap();
 
-export const lineMarks: ShikiTransformer = {
+/** @type {ShikiTransformer} */
+export const lineMarks = {
 	name: "line-marks",
 	preprocess(code) {
-		const marks = new Map<number, Mark>();
+		/** @type {Map<number, Mark>} */
+		const marks = new Map();
 		const lines = code.split("\n").map((line, i) => {
 			const m = line.match(MARK);
 			if (!m) return line;
-			marks.set(i + 1, m[1] as Mark);
+			marks.set(i + 1, /** @type {Mark} */ (m[1]));
 			return line.slice(0, m.index);
 		});
 		marksOf.set(this.meta, marks);

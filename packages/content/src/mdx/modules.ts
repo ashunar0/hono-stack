@@ -6,7 +6,7 @@
  * - 見出しの一覧（mdxOptions が足す export const headings）も返すようにした
  */
 import * as v from "valibot";
-import type { MarkdownHeading } from "../markdown/headings";
+import type { MarkdownHeading } from "../config";
 
 /** import.meta.glob で読んだ MDX のモジュール。Content は本文の部品の型（Hono JSX なら hono の MdxContent）。 */
 export type MdxModule<Content = unknown> = {

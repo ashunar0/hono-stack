@@ -6,7 +6,15 @@ Markdown（`.md`）と MDX を HTML にするときの、remark / rehype プラ�
 - **なぜあるか**: ashunar0-site、gs-textbook、hono-islands が、Markdown の処理・コードの色付け・見出しの取り出しをそれぞれ別のやり方で持っていたため。1 か所にそろえ、`.md` と MDX で同じ結果を出す。`@astrojs/markdown-remark` 7.2.2 から必要な部分だけを写したので、出力は Astro 版と同じ HTML になる
 - **何をしないか**: ファイルの読み込み（どこから読むかは使う側が決める）、リンク先の OGP の取得と画像の変換（関数を引数で受け取る）、CSS、コピーボタンや目次の現在地などブラウザで動く処理、Prism、Astro の画像の最適化（`astro:assets`）
 
-中心（`.`）は Hono に依存しない。Hono JSX が要るものだけを `./hono` に分けている。
+入口は 3 つ。
+
+| 入口 | 中身 | 書き方 |
+|---|---|---|
+| `./config` | vite.config.ts などの設定から読むもの（`mdxOptions`、プラグイン、プラグインの組） | JS（JSDoc で型を書き、入口の型は手書きの `config.d.ts`） |
+| `.` | アプリのコードから呼ぶもの（`createMarkdownProcessor`、`readMdxModules` など） | TS |
+| `./hono` | Hono JSX が要るもの（`contentPart`） | TS |
+
+Vite は vite.config.ts が import するパッケージを変換せずに Node に読ませるので、`./config` から先は JS で書いている。`.` と `./config` は Hono に依存しない。
 
 ## インストール
 
@@ -21,7 +29,8 @@ pnpm add "github:ashunar0/hono-stack#<タグ>&path:/packages/content"
 ### .md
 
 ```ts
-import { createMarkdownProcessor, lineMarks, parseFrontmatter } from "@ashunar0/hono-stack-content";
+import { createMarkdownProcessor, parseFrontmatter } from "@ashunar0/hono-stack-content";
+import { lineMarks } from "@ashunar0/hono-stack-content/config";
 
 const processor = createMarkdownProcessor({
   shiki: { theme: "github-dark", transformers: [lineMarks] },
@@ -43,7 +52,7 @@ remark-parse → GFM → smartypants → `remarkPlugins` → remark-rehype → S
 ```ts
 // vite.config.ts
 import mdx from "@mdx-js/rollup";
-import { mdxOptions } from "@ashunar0/hono-stack-content";
+import { mdxOptions } from "@ashunar0/hono-stack-content/config";
 
 mdx({ jsxImportSource: "hono/jsx", ...mdxOptions({ shiki: { theme: "github-dark" } }) });
 ```
@@ -73,7 +82,7 @@ export const Note = contentPart("Note", v.object({ type: v.picklist(["info", "wa
 
 ### プラグイン
 
-`remarkPlugins` / `rehypePlugins` に渡す。`.md` でも MDX でも使える。
+`./config` から読み、`remarkPlugins` / `rehypePlugins` に渡す。`.md` でも MDX でも使える。
 
 ```ts
 createMarkdownProcessor({
@@ -91,17 +100,24 @@ createMarkdownProcessor({
 
 ## 外から使える関数と型
 
+`./config`（`src/config.js`、型は `src/config.d.ts`）
+
+| 名前 | 中身 |
+|---|---|
+| `mdxOptions` | MDX の compile に渡す設定を作る |
+| `contentPlugins` | remark-rehype の前と後に並べるプラグインの組。`createMarkdownProcessor` と `mdxOptions` が使う |
+| `remarkLinkCard`・`remarkFigure`・`rehypeLocalImage`・`lineMarks` | 上の「プラグイン」 |
+| 型 | `ContentPluginOptions`、`ContentPlugins`、`MarkdownHeading`、`ShikiConfig`、`MdxOptions`、`LinkCardOptions`、`LinkPreview`、`LocalImageOptions`、`ResolvedImage` |
+
 `.`（`src/index.ts`）
 
 | 名前 | 中身 |
 |---|---|
 | `createMarkdownProcessor` | `.md` を HTML と見出しの一覧にする処理を組み立てる |
-| `mdxOptions` | MDX の compile に渡す設定を作る |
 | `readMdxModules` | `import.meta.glob` で読んだ MDX の meta を検証し、slug・見出しと一緒に返す |
 | `parseFrontmatter` | YAML（`---`）か TOML（`+++`）の frontmatter と本文を分ける |
 | `toPlainText` | Markdown から記号・タグ・裸の URL を除いた文章を取り出す（検索の索引用） |
-| `remarkLinkCard`・`remarkFigure`・`rehypeLocalImage`・`lineMarks` | 上の「プラグイン」 |
-| 型 | `ContentPluginOptions`、`MarkdownProcessor`、`MarkdownProcessorOptions`、`MarkdownRenderResult`、`MarkdownHeading`、`ShikiConfig`、`MdxOptions`、`MdxModule`、`MdxEntry`、`ParseFrontmatterOptions`、`ParseFrontmatterResult`、`LinkCardOptions`、`LinkPreview`、`LocalImageOptions`、`ResolvedImage` |
+| 型 | `MarkdownProcessor`、`MarkdownProcessorOptions`、`MarkdownRenderResult`、`MdxModule`、`MdxEntry`、`ParseFrontmatterOptions`、`ParseFrontmatterResult`、`ContentPluginOptions` と `MarkdownHeading`（`./config` と同じもの） |
 
 `./hono`（`src/hono/index.ts`）
 
@@ -116,11 +132,13 @@ createMarkdownProcessor({
 
 | フォルダ | 中身 | 依存 |
 |---|---|---|
-| `markdown/` | プラグインの並び、`.md` の処理、見出し、frontmatter、平文 | → `shiki/` |
-| `mdx/` | MDX の設定、見出しの export、meta の検証 | → `markdown/` |
-| `shiki/` | Shiki の読み込み、コードブロックの色付け、行の印 | なし |
-| `plugins/` | リンクカード、figure、相対パスの画像 | なし |
+| `markdown/` | プラグインの並び（`pipeline.js`）、見出し（`headings.js`）、`.md` の処理（`processor.ts`）、frontmatter、平文 | → `shiki/`。`processor.ts` は `config` を通して `pipeline.js` を読む |
+| `mdx/` | MDX の設定（`options.js`）、見出しの export（`export-headings.js`）、meta の検証（`modules.ts`） | → `markdown/` |
+| `shiki/` | Shiki の読み込み、コードブロックの色付け、行の印（すべて JS） | なし |
+| `plugins/` | リンクカード、figure、相対パスの画像（すべて JS） | なし |
 | `hono/` | Hono JSX に依存するもの | なし |
+
+`.js` のファイルは `config.js` から辿れるもの。`config.d.ts` と JSDoc の型が食い違わないことは `test/config-types.ts` を型チェックして確かめる。
 
 ## Astro 版との違い
 
@@ -134,7 +152,7 @@ createMarkdownProcessor({
 ## 開発
 
 ```sh
-pnpm check          # 型チェック
+pnpm check          # 型チェック（JS は checkJs で JSDoc の型を確かめる）
 pnpm test           # テスト
 pnpm verify:astro   # Astro 版との突き合わせ（下を参照）
 ```
