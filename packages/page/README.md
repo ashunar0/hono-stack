@@ -1,29 +1,42 @@
 # @ashunar0/hono-stack-page
 
-Hono でページを描くための仕組み。島、React の画面、Vite の設定（開発サーバー、静的書き出し、Worker のビルド）をまとめている。Vite の設定は 2 つの形から選ぶ。ページを Node の上で描いて静的に書き出す形と、`@cloudflare/vite-plugin` と並べて開発中から workerd で描く形。
+Hono でページを作るためのパッケージ。アイランド、React の画面、Vite の設定（開発サーバー、静的サイト生成、Worker のビルド）をまとめている。Vite の設定は、次の 2 つの構成から選ぶ。
 
-- **何をするか**: Hono JSX で描いたページに、ブラウザで動く部品を 2 段で置けるようにする。小さな部品（フォーム、タブなど）は Hono JSX の島、画面の大部分を占めるアプリ（エディタなど）は React の画面。あわせて、静的書き出しとリクエストごとの描画を同じアプリで混ぜて使えるようにし、描画に失敗したページでビルドを止める
-- **なぜあるか**: Astro の島（`client:visible` など）、React の統合、静的書き出しと SSR の混在を、Hono の上で使うため。元は asahi の手元の試作 hono-islands（GitHub には無い）と、ashunar0-site-hono の `vite.config.ts` の写し
-- **何をしないか**: Markdown・MDX は扱わない（コンテンツのパッケージの範囲）。ルーティングとレイアウトは使う側が Hono で書く。React で起動する小さな島は今は無い（足し方は「島」の節）。リクエストごとに描くビルドは Cloudflare Workers 向けだけ。Cloudflare の形では、開発サーバー・ビルド・プレビュー・Worker の設定は `@cloudflare/vite-plugin` と `cloudflare.config.ts` に任せる
+- **Node.js 構成**: ページを Node.js でレンダリングし、静的サイトを生成する
+- **Cloudflare 構成**: `@cloudflare/vite-plugin` と併用し、開発中から workerd でレンダリングする
 
-## 入口
+## 概要
 
-どこで動くかで入口を分けている。外から使えるのは、ここに挙げたものだけ。
+- **機能**
+  - Hono JSX のページに、ブラウザで動作する UI を組み込む。フォームやタブなどの小さなコンポーネントは Hono JSX のアイランド、エディタなど画面の大部分を占めるアプリは React の画面として作る
+  - 静的サイト生成（SSG）と、リクエストごとのレンダリング（SSR）を同じアプリで併用できる
+  - レンダリングに失敗したページがあると、ビルドを中断する
+- **開発の背景**: Astro のアイランド（`client:visible` など）、React インテグレーション、SSG と SSR の併用を、Hono でも使えるようにするため。asahi がローカルで試作した hono-islands（GitHub では未公開）と、ashunar0-site-hono の `vite.config.ts` をもとにしている
+- **対象外**
+  - Markdown と MDX の処理（`@ashunar0/hono-stack-content` で扱う）
+  - ルーティングとレイアウト（利用側が Hono で実装する）
+  - React で動作する小さなアイランド（現在は未対応。追加方法は「アイランド」を参照）
+  - Cloudflare Workers 以外に向けた SSR のビルド
+  - Cloudflare 構成での開発サーバー、ビルド、プレビュー、Worker の設定（`@cloudflare/vite-plugin` と `cloudflare.config.ts` で行う）
 
-| 入口 | 動く場所 | 出しているもの |
+## エントリーポイント
+
+実行環境ごとにエントリーポイントを分けている。公開している API は次の表のものだけ。
+
+| エントリーポイント | 実行環境 | エクスポート |
 |---|---|---|
 | `@ashunar0/hono-stack-page` | サーバー（Hono JSX のページ） | `ReactScreen`、`assetUrl`、`ViteClient`、型 `Start` |
 | `@ashunar0/hono-stack-page/client` | ブラウザ（すべてのページ） | `startIslands`、型 `IslandModules` |
-| `@ashunar0/hono-stack-page/react` | ブラウザ（React の画面のあるページ） | `mountReactScreen`、`ServerHtml` |
+| `@ashunar0/hono-stack-page/react` | ブラウザ（React の画面があるページ） | `mountReactScreen`、`ServerHtml` |
 | `@ashunar0/hono-stack-page/vite` | `vite.config.ts` | `honoPage`、型 `HonoPageOptions`・`HonoPageNodeOptions`・`HonoPageCloudflareOptions` |
 
 ## 使い方
 
-見本は `examples/page`（Node の形）と `examples/cloudflare`（Cloudflare の形）。
+サンプルアプリは `examples/page`（Node.js 構成）と `examples/cloudflare`（Cloudflare 構成）にある。
 
-### vite.config.ts（Node の形）
+### vite.config.ts（Node.js 構成）
 
-ページは開発中も静的書き出しでも Node の上で描く。`@hono/vite-dev-server` と `@hono/vite-ssg` を使うので、使う側で入れる（optional な peerDependencies。Cloudflare の形では要らないため）。
+開発中も静的サイト生成でも、ページを Node.js でレンダリングする。`@hono/vite-dev-server` と `@hono/vite-ssg` が必要なので、利用側でインストールする。Cloudflare 構成では不要なため、optional な peerDependencies にしている。
 
 ```sh
 pnpm add -D @hono/vite-dev-server @hono/vite-ssg
@@ -37,35 +50,39 @@ export default defineConfig({
   plugins: [
     honoPage({
       entry: "src/index.ts",
-      // ページから読む CSS と JS。ページの中では assetUrl に同じパスを渡す
+      // ページで読み込む CSS と JS。ページ側では assetUrl に同じパスを渡す
       assets: ["src/client.ts", "src/apps/workspace/workspace.tsx", "src/styles.css"],
     }),
   ],
 });
 ```
 
-`honoPage` が返すプラグインと、それぞれが動くとき:
+`honoPage` が返すプラグインは次のとおり。
 
-| プラグイン | 動くとき | すること |
+| プラグイン | 実行タイミング | 処理内容 |
 |---|---|---|
-| 島 | いつも | サーバーで `*.island.tsx` を import したら、島のタグで包んだ部品に差し替える |
-| hono の重複の解消 | いつも | `resolve.dedupe: ["hono"]`。下の「プロジェクトの外の MDX」 |
-| assets | `vite build` | `assets` を `assets/<ファイル名>` の決まった名前で書き出す |
-| 開発サーバー | `vite dev` | `@hono/vite-dev-server`。サーバーだけで使うファイルを変えたらページを再読み込みする（下の「開発サーバーの再読み込み」） |
-| 静的書き出し | `vite build` | `@hono/vite-ssg`。`disableSSG()` を付けたルートは書き出さない。描画に失敗した（500 の）ページがあればビルドを止める |
-| Worker | `vite build --ssr <entry>` | `disableSSG()` のルートをリクエストごとに描く Cloudflare Worker を作る。依存もすべて 1 つにまとめる |
+| アイランド | 常時 | サーバーで `*.island.tsx` を import すると、アイランドのタグでラップしたコンポーネントに置き換える |
+| hono の重複解消 | 常時 | `resolve.dedupe: ["hono"]` を設定する（「プロジェクト外の MDX」を参照） |
+| assets | `vite build` | `assets` のファイルを `assets/<ファイル名>` という固定の名前で出力する |
+| 開発サーバー | `vite dev` | `@hono/vite-dev-server` を起動する。サーバーだけで使うファイルを変更すると、ページを再読み込みする（「開発サーバーの再読み込み」を参照） |
+| 静的サイト生成 | `vite build` | `@hono/vite-ssg` を実行する。`disableSSG()` を付けたルートは出力しない。レンダリングに失敗した（ステータスが 500 の）ページがあると、ビルドを中断する |
+| Worker | `vite build --ssr <entry>` | `disableSSG()` を付けたルートをリクエストごとにレンダリングする Cloudflare Worker をビルドする。依存関係もすべて 1 ファイルにバンドルする |
 
-静的書き出しだけなら `vite build` だけでよい。リクエストごとに描くルートがあるときは、同じ入口を 2 回ビルドし、wrangler の `assets` に 1 回目の出力を指定する。dist にファイルがある URL はそのまま返り、無い URL だけ Worker が受ける。
+静的サイト生成だけなら、`vite build` のみでよい。リクエストごとにレンダリングするルートがある場合は、同じエントリーポイントを 2 回ビルドし、wrangler の `assets` に 1 回目の出力先を指定する。dist にファイルがある URL ではそのファイルが返り、ファイルがない URL だけを Worker が処理する。
 
 ```json
 "build": "vite build && vite build --ssr src/index.ts --outDir dist-worker"
 ```
 
-Vite+ を使い、アプリがワークスペースの root にあるとき（root の `pnpm-workspace.yaml` にほかのパッケージも入っているとき）は、`vite.config.ts` に `defaultPackage: "."` を書く。Vite+ は設定ファイルを実行せずに読み、`build` などの設定が書いてあるかでアプリのパッケージを見分ける。build の設定が `honoPage` の中に移ると root がアプリに見えなくなり、`vp build` や `vp dev` が対象を選ばせて止まる。この判定はパッケージの側では直せない。
+#### Vite+ を使う場合
 
-### vite.config.ts（Cloudflare の形）
+アプリがワークスペースのルートにあり、ルートの `pnpm-workspace.yaml` にほかのパッケージも含まれている場合は、`vite.config.ts` に `defaultPackage: "."` を指定する。
 
-`runtime: "cloudflare"` を渡し、`@cloudflare/vite-plugin` と並べる。ページは開発中から workerd の上で描くので、`cloudflare:workers` の `env` や Durable Object がそのまま動く。`entry` は書かない（Worker の入口は `cloudflare.config.ts` の `entrypoint`）。
+Vite+ は設定ファイルを実行せずに解析し、`build` などの設定の有無でアプリのパッケージを判定する。ビルドの設定が `honoPage` の中にあるとルートがアプリと判定されず、`vp build` や `vp dev` が対象パッケージの選択待ちで止まる。この判定は、`honoPage` 側では変更できない。
+
+### vite.config.ts（Cloudflare 構成）
+
+`runtime: "cloudflare"` を指定し、`@cloudflare/vite-plugin` と併用する。開発中からページを workerd でレンダリングするので、`cloudflare:workers` の `env` や Durable Object がそのまま動作する。Worker のエントリーポイントは `cloudflare.config.ts` の `entrypoint` で指定するため、`entry` は不要。
 
 ```ts
 import { honoPage } from "@ashunar0/hono-stack-page/vite";
@@ -80,24 +97,26 @@ export default defineConfig({
 });
 ```
 
-| プラグイン | 動くとき | すること |
+| プラグイン | 実行タイミング | 処理内容 |
 |---|---|---|
-| 島 | いつも | Node の形と同じ |
-| hono の重複の解消 | いつも | Node の形と同じ |
-| assets | `vite build` | `assets` を client の環境にだけ、決まった名前で書き出す。`build.rollupOptions` に書くと Worker の環境の入口まで差し替わるため |
-| 再読み込み | `vite dev` | Worker の側（client 以外の環境）のモジュールが変わったら、ページを再読み込みする。HTML は Worker が作るので、ブラウザ側の HMR だけでは画面が変わらない |
+| アイランド | 常時 | Node.js 構成と同じ |
+| hono の重複解消 | 常時 | Node.js 構成と同じ |
+| assets | `vite build` | `assets` のファイルを、client 環境にだけ固定の名前で出力する。`build.rollupOptions` に書くと、Worker 環境のエントリーポイントまで置き換わるため |
+| 再読み込み | `vite dev` | Worker 側（client 以外の環境）のモジュールが変更されると、ページを再読み込みする。HTML は Worker が生成するため、ブラウザ側の HMR だけでは画面に反映されない |
 
-開発サーバー（`vite dev`）、ビルド（`vite build`）、ビルドしたものを手元で動かす（`vite preview`）、デプロイ（`cf deploy`）は `@cloudflare/vite-plugin` と cf CLI が受け持つ。静的書き出しはしない。
+開発サーバー（`vite dev`）、ビルド（`vite build`）、ビルド結果のローカル実行（`vite preview`）、デプロイ（`cf deploy`）には、`@cloudflare/vite-plugin` と cf CLI の機能を使う。静的サイト生成には対応していない。
 
-`@cloudflare/vite-plugin` は Worker が返す HTML に手を入れないので、Vite の HMR の client（`/@vite/client`）がページに入らない。レイアウトの `<head>` に `ViteClient` を置く（下の「ViteClient」）。
+`@cloudflare/vite-plugin` は Worker が返す HTML を変更しないため、Vite の HMR クライアント（`/@vite/client`）がページに挿入されない。レイアウトの `<head>` に `ViteClient` を追加する（「ViteClient」を参照）。
 
-### プロジェクトの外の MDX
+### プロジェクト外の MDX
 
-教材などの MDX を別のリポジトリ（プロジェクトの外）から読むと、MDX が足す `hono/jsx/jsx-runtime` の import を、MDX の隣から探して見つけられず、`vite build` が止まる。開発中は依存の事前バンドルのおかげで通るので、ビルドして初めて気づく。`honoPage` はどちらの形でも `resolve.dedupe: ["hono"]` を足し、プロジェクトの `hono` から探させている。
+教材などの MDX を別のリポジトリ（プロジェクトの外）から読み込むと、`vite build` が失敗することがある。MDX に追加される `hono/jsx/jsx-runtime` の import が、MDX ファイルのある場所を起点に解決され、見つからないため。開発中は依存関係の事前バンドルによって解決できるので、ビルドするまで気づきにくい。
 
-### 島
+`honoPage` はどちらの構成でも `resolve.dedupe: ["hono"]` を追加し、プロジェクトの `hono` を参照させている。
 
-1 ファイルに部品 1 つ、default export で `*.island.tsx` に書く。起動の条件は `export const start` に書く（`load` / `idle` / `visible`、省略すると `load`）。
+### アイランド
+
+`*.island.tsx` に、1 ファイルにつき 1 つのコンポーネントを default export で書く。起動条件は `export const start` で指定する（`load` / `idle` / `visible`。省略時は `load`）。
 
 ```tsx
 import { signal } from "hono/jsx/signal";
@@ -111,9 +130,9 @@ export default function Counter({ initial }: { initial: number }) {
 }
 ```
 
-ページでは普通の部品として import して使う。props は JSON にできる値だけで、関数や Date を渡すと描画のときにエラーになる。2 つの島で状態を共有するときは、別のファイルに置いた signal を両方から import する。
+ページでは、通常のコンポーネントと同じように import して使う。props に渡せるのは JSON にシリアライズできる値だけで、関数や Date を渡すとレンダリング時にエラーになる。2 つのアイランドで状態を共有する場合は、別ファイルに定義した signal を両方から import する。
 
-ブラウザ側の入口（`assets` に書いたもの）で島を起動する。glob は `/` から始まるパスで書く。
+アイランドは、ブラウザ側のエントリーポイント（`assets` に指定したファイル）で起動する。glob は `/` から始まるパスで書く。
 
 ```ts
 import { startIslands } from "@ashunar0/hono-stack-page/client";
@@ -121,13 +140,13 @@ import { startIslands } from "@ashunar0/hono-stack-page/client";
 void startIslands(import.meta.glob("/src/**/*.island.tsx"));
 ```
 
-島の無いページに届く JS は、この入口（gzip で約 1.5 kB）だけ。Hono の DOM 用のランタイムは、島のあるページでだけ読み込む。
+アイランドのないページで読み込まれる JS は、このエントリーポイント（gzip で約 1.5 kB）だけ。Hono の DOM 用ランタイムは、アイランドのあるページでだけ読み込む。
 
-島をどの描画の仕組みで起動するかは `src/islands/render.ts` だけが知っている。React で起動する島を足すときは、ここで島ごとに振り分け、サーバー側の `src/islands/server.ts` で React の部品を HTML にする。
+アイランドのレンダラーを指定しているのは `src/islands/render.ts` だけ。React で動作するアイランドを追加する場合は、このファイルでアイランドごとにレンダラーを切り替え、サーバー側の `src/islands/server.ts` で React コンポーネントを HTML にレンダリングする。
 
 ### React の画面
 
-Hono 側と React 側で共有するのは、id と props の型だけ。どちらも使う側のファイル（例: `src/apps/workspace/props.ts`）に置く。
+Hono 側と React 側で共有するのは、id と props の型だけ。どちらも利用側のファイル（例: `src/apps/workspace/props.ts`）に定義する。
 
 ```ts
 // props.ts
@@ -135,7 +154,7 @@ export type WorkspaceProps = { files: Files };
 export const WORKSPACE_ID = "workspace";
 ```
 
-Hono のページでは `ReactScreen` で置き場所を出す。children に渡したものはサーバーで HTML にし、`<template>` に入れて React 側に渡す。
+Hono のページには、`ReactScreen` でマウント先の要素を出力する。children はサーバーで HTML にレンダリングされ、`<template>` に入れて React 側に渡される。
 
 ```tsx
 <ReactScreen<WorkspaceProps> id={WORKSPACE_ID} props={{ files }} src={assetUrl("src/apps/workspace/workspace.tsx")}>
@@ -143,17 +162,7 @@ Hono のページでは `ReactScreen` で置き場所を出す。children に渡
 </ReactScreen>
 ```
 
-置き場所の `<div>` には `style="display:contents"` が付いていて、箱を作らない。React の画面の一番外の要素が、`ReactScreen` の親の子としてレイアウトされる。親が flex や grid で高さが決まっていれば、React の画面は `flex: 1` や `height: 100%` でその高さに収まる（Astro の `astro-island` と同じ。島のタグ `hono-island` も同じ）。幅・余白・枠を付けたいときは、React の画面の一番外の要素に付けるか、`ReactScreen` を自分の要素で包んで付ける。置き場所の `<div>` に CSS を当てても、箱が無いので効かない。
-
-```tsx
-// 親の高さが決まっているレイアウト。.workspace（React の画面の一番外の要素）は、.frame の子として伸び縮みする
-<div class="frame">{/* display: flex; flex-direction: column; height: 100dvh */}
-  <ReactScreen<WorkspaceProps> id={WORKSPACE_ID} props={{ files }} src={assetUrl("src/apps/workspace/workspace.tsx")} />
-</div>
-// .workspace { flex: 1; min-height: 0; }
-```
-
-React 側の入口で起動する。`ServerHtml` は、受け取った HTML を React で管理せずに置く。
+React 側のエントリーポイントで画面をマウントする。`ServerHtml` は、受け取った HTML を React の管理対象にせずに表示するコンポーネント。
 
 ```tsx
 import { mountReactScreen, ServerHtml } from "@ashunar0/hono-stack-page/react";
@@ -163,17 +172,35 @@ mountReactScreen<WorkspaceProps>(WORKSPACE_ID, (props, html) => (
 ));
 ```
 
-React の画面のディレクトリには `jsxImportSource: "react"` の tsconfig を置く（見本の `src/apps/workspace/tsconfig.json`）。React はこの画面にだけ届く。
+React の画面のディレクトリには、`jsxImportSource: "react"` を設定した tsconfig を置く（例: `examples/page` の `src/apps/workspace/tsconfig.json`）。React は、React の画面があるページでだけ読み込まれる。
 
-入口の JS が CSS を import しているときは、`css` を付ける。ビルドすると、入口が import した CSS は `assets/<入口の名前>.css` に分かれて出るが、ページが読まないと当たらないため（開発中は JS が `<style>` を差し込むので、付けなくても当たって見える）。`css` を付けると、ビルドしたあとだけ `src` の `.js` を `.css` に替えた URL の `<link>` を出す。
+#### レイアウト
+
+マウント先の `<div>` には `style="display:contents"` が付いていて、ボックスを生成しない。そのため、React の画面のルート要素は、`ReactScreen` の親要素の子としてレイアウトされる。親要素が flex や grid で高さが決まっていれば、`flex: 1` や `height: 100%` でその高さに収まる。アイランドのタグ `hono-island` も同じ仕組みで、Astro の `astro-island` と同じ挙動になる。
+
+幅、余白、枠線を指定するときは、React の画面のルート要素にスタイルを当てるか、`ReactScreen` を別の要素でラップする。マウント先の `<div>` はボックスを生成しないので、これらの CSS を当てても反映されない。
+
+```tsx
+// 親要素の高さが決まっているレイアウト。.workspace（React の画面のルート要素）は、.frame の子として伸縮する
+<div class="frame">{/* display: flex; flex-direction: column; height: 100dvh */}
+  <ReactScreen<WorkspaceProps> id={WORKSPACE_ID} props={{ files }} src={assetUrl("src/apps/workspace/workspace.tsx")} />
+</div>
+// .workspace { flex: 1; min-height: 0; }
+```
+
+#### CSS の読み込み
+
+エントリーポイントの JS で CSS を import している場合は、`css` を指定する。
 
 ```tsx
 <ReactScreen<EditorProps> id={EDITOR_ID} props={props} src={assetUrl("src/apps/editor/editor.tsx")} css>
 ```
 
+ビルドすると、import した CSS は `assets/<エントリーポイント名>.css` に分割され、ページから読み込まないと適用されない。`css` を指定すると、ビルド後に限り、`src` の `.js` を `.css` に置き換えた URL の `<link>` を出力する。開発中は JS が `<style>` を挿入するため、`css` がなくてもスタイルが適用される点に注意。
+
 ### assetUrl
 
-ページから読む CSS と JS の URL。開発中は `/src/client.ts`（Vite が変換したもの）、ビルドしたあとは `/assets/client.js` を返す。`honoPage` の `assets` に書いたものと同じパスを渡す。
+ページで読み込む CSS と JS の URL を返す。開発中は `/src/client.ts`（Vite が変換したファイル）、ビルド後は `/assets/client.js` になる。`honoPage` の `assets` に指定したパスと同じものを渡す。
 
 ```tsx
 <script type="module" src={assetUrl("src/client.ts")} />
@@ -181,7 +208,9 @@ React の画面のディレクトリには `jsxImportSource: "react"` の tsconf
 
 ### ViteClient
 
-開発中だけ `<script type="module" src="/@vite/client">` を出し、ビルドしたあとは何も出さない。Cloudflare の形では、これが無いと、島も React の画面も無いページが再読み込みの知らせを受け取れない。Node の形でも置いてよい（`@hono/vite-dev-server` が差し込むものと同じ URL なので、1 回しか読まれない）。
+開発中だけ `<script type="module" src="/@vite/client">` を出力し、ビルド後は何も出力しない。
+
+Cloudflare 構成で `ViteClient` を使わないと、アイランドも React の画面もないページが再読み込みの通知を受け取れない。Node.js 構成で使っても問題はない。`@hono/vite-dev-server` が挿入するスクリプトと同じ URL なので、読み込みは 1 回だけになる。
 
 ```tsx
 <head>
@@ -190,24 +219,28 @@ React の画面のディレクトリには `jsxImportSource: "react"` の tsconf
 </head>
 ```
 
-### 開発サーバーの再読み込み（Node の形）
+### 開発サーバーの再読み込み（Node.js 構成）
 
-`@hono/vite-dev-server` 0.26.1 と Vite+ 1.4.0 の組み合わせでは、サーバーだけで使うファイル（画面など）を編集しても、ページが再読み込みされない。既定の `handleHotUpdate` が見る `mod.ssrModule` が、呼ばれた時点で空になっているため。`honoPage` はこれを差し替えている。差し替えた判定は、ブラウザのモジュールグラフに id のある項目があるファイルだけを「ブラウザが読んでいる」とみなす。Tailwind v4 の Vite プラグインは、クラスを拾うために読む tsx を CSS の依存（id の無い項目）としてグラフに入れるので、それは数えない。自分の `handleHotUpdate` を使うときは `devServer.handleHotUpdate` に渡す。
+`@hono/vite-dev-server` 0.26.1 と Vite+ 1.4.0 の組み合わせでは、サーバーだけで使うファイル（ページなど）を編集しても、ページが再読み込みされない。デフォルトの `handleHotUpdate` が参照する `mod.ssrModule` が、呼び出し時点で空になっているため。
 
-## フォルダ
+`honoPage` は、この `handleHotUpdate` を独自の実装に置き換えている。ブラウザのモジュールグラフに id を持つモジュールがあるファイルだけを、「ブラウザで読み込まれている」と判定する。Tailwind CSS v4 の Vite プラグインは、クラスを検出するために読み込んだ tsx を、id のない CSS の依存としてモジュールグラフに追加するので、これは判定から除外する。
 
-機能ごとに分けてあり、育ったらフォルダごと別のパッケージに切り出せる。フォルダをまたぐ import は `shared/` だけ。
+独自の `handleHotUpdate` を使う場合は、`devServer.handleHotUpdate` に渡す。
 
-| フォルダ | 中身 |
+## ディレクトリ構成
+
+機能ごとにディレクトリを分けていて、規模が大きくなったらディレクトリ単位で別パッケージに切り出せる。ディレクトリをまたぐ import は `shared/` からのみ許可する。
+
+| ディレクトリ | 内容 |
 |---|---|
-| `src/islands/` | 島。Vite のプラグイン（`plugin.js`）、サーバーで包む（`server.ts`）、ブラウザで探して起動する（`client.ts`）、起動の描画の仕組み（`render.ts`） |
-| `src/react-screen/` | React の画面。置き場所を出す Hono の部品（`server.tsx`）、起動する React 側（`client.tsx`） |
-| `src/ssg/` | 静的書き出しと Worker のビルド、描画に失敗したらビルドを止める `failOnError` |
-| `src/dev-server/` | 開発サーバーの再読み込み（Node の形の修正と、Cloudflare の形の `hotUpdate`）、`ViteClient` |
-| `src/assets/` | 書き出す名前（`plugin.js`。Node の形と Cloudflare の形）と URL（`url.ts`） |
-| `src/shared/` | 島と React の画面が使う、JSON にできるかの検査 |
+| `src/islands/` | アイランド。Vite プラグイン（`plugin.js`）、サーバーでのラップ（`server.ts`）、ブラウザでの検出と起動（`client.ts`）、レンダラー（`render.ts`） |
+| `src/react-screen/` | React の画面。マウント先を出力する Hono コンポーネント（`server.tsx`）、React 側のマウント処理（`client.tsx`） |
+| `src/ssg/` | 静的サイト生成と Worker のビルド、レンダリングの失敗時にビルドを中断する `failOnError` |
+| `src/dev-server/` | 開発サーバーの再読み込み（Node.js 構成の `handleHotUpdate` と Cloudflare 構成の `hotUpdate`）、`ViteClient` |
+| `src/assets/` | 出力ファイル名（`plugin.js`。両方の構成に対応）と URL（`url.ts`） |
+| `src/shared/` | アイランドと React の画面で共用する、JSON にシリアライズできるかの検証 |
 
-`vite.config.ts` から読むファイル（`*.js` と `vite.d.ts`）は JS で書いている。理由はリポジトリの README の「パッケージの書き方」。
+`vite.config.ts` から読み込まれるファイルは JavaScript（`*.js`）で書き、型定義は `vite.d.ts` に置いている。理由は、リポジトリの README の「パッケージの実装ルール」を参照。
 
 ## 開発
 
@@ -216,4 +249,4 @@ pnpm check   # 型チェック
 pnpm test    # テスト
 ```
 
-見本アプリでの確かめ方は `examples/page/README.md` と `examples/cloudflare/README.md`。
+サンプルアプリでの動作確認については、`examples/page/README.md` と `examples/cloudflare/README.md` を参照。

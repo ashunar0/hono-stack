@@ -1,17 +1,17 @@
 # @ashunar0/hono-stack-icons
 
-lucide のアイコンを Hono JSX で描く部品。
+Lucide のアイコンを表示する Hono JSX コンポーネント。
 
-- **何をするか**: lucide 公式の `@lucide/icons`（React 以外のフレームワーク向けに、アイコンのデータだけを配るパッケージ）のデータを `<svg>` にする。出す要素と属性は lucide-react と同じ
-- **なぜあるか**: lucide-react は React でしか使えない。全アイコンのデータを読む方法（`@iconify-json/lucide` など）は、Worker や島のバンドルにすべてのデータが入る。`@lucide/icons` はアイコンごとに別の export なので、使ったアイコンのデータだけがバンドルに入る
-- **何をしないか**: 大きさの段階（`sm`、`md` など）や色のトークンは持たない。見た目は使う側の CSS か、hisui の `Icon` で決める
+- **機能**: Lucide 公式の `@lucide/icons`（React 以外のフレームワーク向けに、アイコンのデータだけを提供するパッケージ）のデータを `<svg>` として出力する。出力する要素と属性は lucide-react と同じ
+- **開発の背景**: lucide-react は React でしか使えない。また、全アイコンのデータを読み込む方法（`@iconify-json/lucide` など）では、Worker やアイランドのバンドルに全アイコンのデータが含まれてしまう。`@lucide/icons` はアイコンごとに export が分かれているので、使用したアイコンのデータだけがバンドルに含まれる
+- **対象外**: サイズのバリエーション（`sm`、`md` など）やカラートークンは提供しない。見た目は利用側の CSS か、hisui の `Icon` で指定する
 
 ## インストール
 
-`@lucide/icons` は peerDependencies。アイコンのデータは使う側が入れた `@lucide/icons` から import する。
+`@lucide/icons` は peerDependencies なので、あわせてインストールする。アイコンのデータも `@lucide/icons` から import する。
 
 ```sh
-pnpm add github:ashunar0/hono-stack#<タグ>&path:/packages/icons @lucide/icons
+pnpm add "github:ashunar0/hono-stack#<タグ>&path:/packages/icons" @lucide/icons
 ```
 
 ## 使い方
@@ -24,23 +24,23 @@ import { LucideIcon } from "@ashunar0/hono-stack-icons";
 <LucideIcon icon={Search} size={20} strokeWidth={1.5} aria-label="検索" />
 ```
 
-サーバーの描画（`hono/jsx`）でも島（`hono/jsx/dom`）でも、同じ HTML になる。
+サーバー（`hono/jsx`）でもアイランド（`hono/jsx/dom`）でも、同じ HTML を出力する。
 
-| props | 既定 | 内容 |
+| props | デフォルト値 | 説明 |
 |---|---|---|
 | `icon` | （必須） | `@lucide/icons` のアイコン |
 | `size` | `24` | `width` と `height` |
 | `color` | `currentColor` | `stroke` |
 | `strokeWidth` | `2` | `stroke-width` |
-| `absoluteStrokeWidth` | `false` | `size` を変えても、画面上の線の太さを `strokeWidth` のままにする |
-| `class`、`className` | | lucide の既定のクラス（`lucide lucide-house` など）のあとに付ける。両方渡すと両方付ける |
-| `children` | | `<svg>` の中の最後に足す（`<title>` など） |
+| `absoluteStrokeWidth` | `false` | `true` にすると、`size` を変えても、画面上の線の太さが `strokeWidth` のまま変わらない |
+| `class`、`className` | | Lucide のデフォルトのクラス（`lucide lucide-house` など）の後ろに追加する。両方を指定した場合は、どちらも追加する |
+| `children` | | `<svg>` の末尾に追加する要素（`<title>` など） |
 
-ほかの props（`id`、`style`、`role`、`data-*`、`aria-*` など）は、そのまま `<svg>` に付ける。
+その他の props（`id`、`style`、`role`、`data-*`、`aria-*` など）は、そのまま `<svg>` の属性になる。
 
-### 読み上げ
+### アクセシビリティ
 
-既定では飾りとみなし、`aria-hidden="true"` を付ける。`aria-*`、`role`、`title` のどれかを渡すと付けない（lucide-react と同じ判定）。意味のあるアイコンには `aria-label` を渡す。
+デフォルトでは装飾用のアイコンとして扱い、`aria-hidden="true"` を付ける。`aria-*`、`role`、`title` のいずれかを指定した場合は付けない（lucide-react と同じ判定）。アイコンだけで意味を伝える場合は、`aria-label` を指定する。
 
 ```tsx
 <button type="button">
@@ -53,9 +53,9 @@ import { LucideIcon } from "@ashunar0/hono-stack-icons";
 </button>
 ```
 
-### hisui の Icon で包む
+### hisui の Icon との併用
 
-hisui の Hono 版の `Icon` は、子の `<svg>` に `data-scope="icon"`、`data-size` などを付けて大きさを決める部品。`LucideIcon` は受け取った props を `<svg>` に付けるので、そのまま包める。
+hisui の Hono 版の `Icon` は、子要素の `<svg>` に `data-scope="icon"` や `data-size` などを付けてサイズを指定するコンポーネント。`LucideIcon` は受け取った props を `<svg>` に渡すので、そのまま `Icon` でラップできる。
 
 ```tsx
 import { House } from "@lucide/icons";
@@ -67,9 +67,9 @@ import { Icon } from "@/shared/ui/icon";
 </Icon>
 ```
 
-### アイコンを値として持つ
+### アイコンの型
 
-アイコンを props や設定に入れるときは、型に `IconData` を使う。
+アイコンを props や設定オブジェクトで受け渡す場合は、`IconData` 型を使う。
 
 ```ts
 import { Braces, Code2 } from "@lucide/icons";
@@ -81,25 +81,25 @@ const courses: Record<string, { icon: IconData }> = {
 };
 ```
 
-## lucide-react からの置き換え
+## lucide-react からの移行
 
-アイコンの名前は `@lucide/icons` でも同じ（`Code2`、`Loader2` などの別名も同じ名前で export されている）。
+アイコン名は `@lucide/icons` でも同じ。`Code2` や `Loader2` などのエイリアスも、同じ名前で export されている。
 
-| lucide-react | このパッケージ |
+| lucide-react | hono-stack-icons |
 |---|---|
 | `import { House } from "lucide-react"` | `import { House } from "@lucide/icons"` と `import { LucideIcon } from "@ashunar0/hono-stack-icons"` |
 | `<House />` | `<LucideIcon icon={House} />` |
-| `<House className="size-4" />` | `<LucideIcon icon={House} class="size-4" />`（`className` のままでも動く） |
+| `<House className="size-4" />` | `<LucideIcon icon={House} class="size-4" />`（`className` のままでも動作する） |
 | `<House size={16} strokeWidth={1.5} />` | `<LucideIcon icon={House} size={16} strokeWidth={1.5} />` |
 | `<House aria-label="ホーム" />` | `<LucideIcon icon={House} aria-label="ホーム" />` |
-| `type LucideIcon`（アイコンの部品の型） | `type IconData`（アイコンのデータの型） |
+| `type LucideIcon`（アイコンコンポーネントの型） | `type IconData`（アイコンのデータの型） |
 | `const Icon = item.icon; <Icon />` | `<LucideIcon icon={item.icon} />` |
 
-lucide-react の `LucideProvider`（既定の大きさなどを上から渡す仕組み）と `DynamicIcon`（名前で読み込む部品）は無い。
+lucide-react の `LucideProvider`（サイズなどのデフォルト値を一括で指定するコンポーネント）と `DynamicIcon`（アイコン名を指定して読み込むコンポーネント）には対応していない。
 
-## バンドルの大きさ
+## バンドルサイズ
 
-`@lucide/icons` と、このパッケージ（`sideEffects: false`）は、どちらも使わない export をビルドで取り除ける。`test/treeshake.test.ts` で、2 つのアイコンを使う入口をブラウザ向けとサーバー向け（依存もまとめる Worker の形）にビルドし、その 2 つのデータだけが入ることを確かめている。
+`@lucide/icons` とこのパッケージ（`sideEffects: false`）は、どちらも tree shaking に対応している。`test/treeshake.test.ts` では、2 つのアイコンを使うコードをブラウザ向けとサーバー向け（Worker と同じく依存関係もバンドルする設定）にビルドし、その 2 つのデータだけがバンドルに含まれることを確認している。
 
 ## 開発
 

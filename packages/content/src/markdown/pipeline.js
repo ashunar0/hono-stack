@@ -4,7 +4,7 @@
  * MIT License, Copyright (c) 2021 Fred K. Schott。全文は packages/content/LICENSE-astro
  *
  * .md（processor.ts）と MDX（mdx/options.js）の両方がここで組んだ並びを使う。
- * vite.config.ts から読まれるので JS で書く（README の「パッケージの書き方」）。
+ * vite.config.ts から読まれるので JS で書く（README の「パッケージの実装ルール」）。
  */
 import remarkGfm from "remark-gfm";
 import remarkSmartypants from "remark-smartypants";
