@@ -6,6 +6,7 @@
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
+    "./inbox": "./src/inbox.tsx",
     "./smtp": "./src/smtp.ts"
   },
   "files": [
@@ -16,9 +17,13 @@
     "test": "vitest run"
   },
   "peerDependencies": {
+    "hono": "^5.0.0",
     "nodemailer": "^10.0.0"
   },
   "peerDependenciesMeta": {
+    "hono": {
+      "optional": true
+    },
     "nodemailer": {
       "optional": true
     }
@@ -26,6 +31,7 @@
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261216.1",
     "@types/node": "^26.6.12",
+    "hono": "^5.0.3",
     "nodemailer": "^10.6.7",
     "postal-mime": "^4.2.1",
     "smtp-server": "^3.21.12",

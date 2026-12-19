@@ -53,6 +53,29 @@ await approveUser(mailer, "a@example.com");
 expect(mailer.sent).toHaveLength(1);
 ```
 
+### 開発用の受信箱
+
+`memoryMailer` に保存したメールを、ブラウザで確認する画面。開発中は送信せずに、メールの見た目やリンクを確認できる。
+
+```ts
+import { cloudflareMailer, memoryMailer } from "@ashunar0/hono-stack-mail";
+import { mailInbox } from "@ashunar0/hono-stack-mail/inbox";
+
+// リクエストごとに作ると、保存したメールが残らない。モジュールのトップレベルで作る
+const devMailer = memoryMailer();
+
+const createMailer = (env: Env) =>
+  import.meta.env.DEV ? devMailer : cloudflareMailer(env.EMAIL, { from: "noreply@example.com" });
+
+if (import.meta.env.DEV) app.route("/_mail", mailInbox(devMailer));
+```
+
+`/_mail` を開くと、メールが新しい順に表示される。
+
+- **本番環境では追加しない。** パスワード再設定のリンクなども、URL を知っていれば誰でも閲覧できる
+- 開発サーバーを再起動すると、メールは消える。`@cloudflare/vite-plugin` の開発サーバーでは、`memoryMailer()` を呼び出しているファイルを保存したときも消える。メールに関係のないファイルの保存では消えないように、`memoryMailer()` は専用のファイルで呼び出す
+- メールの HTML に含まれるスクリプトは実行しない
+
 ## メールの項目
 
 | 項目 | 説明 |

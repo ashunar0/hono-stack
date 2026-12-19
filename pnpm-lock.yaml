@@ -426,6 +426,9 @@ importers:
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
+      hono:
+        specifier: ^5.0.3
+        version: 5.0.3
       nodemailer:
         specifier: ^10.6.7
         version: 10.6.7
