@@ -16,6 +16,7 @@ pnpm add "github:ashunar0/hono-stack#<タグ>&path:/packages/<パッケージ>"
 | [`packages/content`](./packages/content)（`@ashunar0/hono-stack-content`） | Markdown と MDX を HTML に変換する remark / rehype プラグインのセット、シンタックスハイライト、見出しの抽出 |
 | [`packages/icons`](./packages/icons)（`@ashunar0/hono-stack-icons`） | Lucide のアイコン（`@lucide/icons` のデータ）を `<svg>` として表示する Hono JSX コンポーネント |
 | [`packages/mail`](./packages/mail)（`@ashunar0/hono-stack-mail`） | メールの送信。Cloudflare Email Sending、SMTP（Node.js）、テスト用のメモリを切り替えられる |
+| [`packages/queue`](./packages/queue)（`@ashunar0/hono-stack-queue`） | レスポンスを返した後に処理を実行するキュー。失敗した処理は自動で再実行する。Cloudflare Queues と、テスト用のメモリに対応（Node.js は今後対応予定） |
 
 ## サンプルアプリ
 
