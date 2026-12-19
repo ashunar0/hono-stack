@@ -15,6 +15,7 @@ pnpm add "github:ashunar0/hono-stack#<タグ>&path:/packages/<パッケージ>"
 | [`packages/page`](./packages/page)（`@ashunar0/hono-stack-page`） | アイランド、Hono のページに組み込む React の画面、Vite の設定。Vite の設定は、Node.js でレンダリングして静的サイトを生成する構成と、`@cloudflare/vite-plugin` と併用して workerd でレンダリングする構成に対応 |
 | [`packages/content`](./packages/content)（`@ashunar0/hono-stack-content`） | Markdown と MDX を HTML に変換する remark / rehype プラグインのセット、シンタックスハイライト、見出しの抽出 |
 | [`packages/icons`](./packages/icons)（`@ashunar0/hono-stack-icons`） | Lucide のアイコン（`@lucide/icons` のデータ）を `<svg>` として表示する Hono JSX コンポーネント |
+| [`packages/mail`](./packages/mail)（`@ashunar0/hono-stack-mail`） | メールの送信。Cloudflare Email Sending、SMTP（Node.js）、テスト用のメモリを切り替えられる |
 
 ## サンプルアプリ
 
