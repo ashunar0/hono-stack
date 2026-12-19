@@ -59,10 +59,12 @@ expect(mailer.sent).toHaveLength(1);
 
 ```ts
 import { cloudflareMailer, memoryMailer } from "@ashunar0/hono-stack-mail";
+import type { MemoryMailer } from "@ashunar0/hono-stack-mail";
 import { mailInbox } from "@ashunar0/hono-stack-mail/inbox";
 
-// リクエストごとに作ると、保存したメールが残らない。モジュールのトップレベルで作る
-const devMailer = memoryMailer();
+// 開発サーバーがモジュールを再読み込みしてもメールが残るように、globalThis に保存する
+const store = globalThis as typeof globalThis & { devMailer?: MemoryMailer };
+const devMailer = (store.devMailer ??= memoryMailer());
 
 const createMailer = (env: Env) =>
   import.meta.env.DEV ? devMailer : cloudflareMailer(env.EMAIL, { from: "noreply@example.com" });
@@ -73,7 +75,7 @@ if (import.meta.env.DEV) app.route("/_mail", mailInbox(devMailer));
 `/_mail` を開くと、メールが新しい順に表示される。
 
 - **本番環境では追加しない。** パスワード再設定のリンクなども、URL を知っていれば誰でも閲覧できる
-- 開発サーバーを再起動すると、メールは消える。`@cloudflare/vite-plugin` の開発サーバーでは、`memoryMailer()` を呼び出しているファイルを保存したときも消える。メールに関係のないファイルの保存では消えないように、`memoryMailer()` は専用のファイルで呼び出す
+- 開発サーバーを再起動すると、メールは消える
 - メールの HTML に含まれるスクリプトは実行しない
 
 ## メールの項目
