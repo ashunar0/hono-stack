@@ -81,12 +81,19 @@ describe("sqliteQueue", () => {
 			},
 		});
 		const queue = open();
-		stop = queue.start([record], () => ({}));
+		const sent: number[] = [];
+		stop = queue.start([record], ({ now }) => {
+			sent.push(now.getTime());
+			return {};
+		});
+		const sentAt = Date.now();
 		await queue.send(record, {});
 		await vi.advanceTimersByTimeAsync(60 * 60 * 1000);
 
 		const delays = times.slice(1).map((time, i) => (time - times[i]!) / 1000);
 		expect(delays).toHaveLength(3);
+		// now は送信した時刻のまま変わらない
+		expect(sent).toEqual([sentAt, sentAt, sentAt, sentAt]);
 		// キューを 1 秒ごとに確認するので、その分だけ遅れることがある
 		for (const [i, expected] of [10, 60, 300].entries()) {
 			expect(delays[i]).toBeGreaterThanOrEqual(expected);

@@ -56,6 +56,12 @@ const RETRY_DELAYS = [10, 60, 300] as const;
 
 export type Outcome = { retryAfter: number } | undefined;
 
+/** 処理の第 2 引数を作る関数に渡す情報 */
+export type JobInfo = {
+	/** `send` した時刻。再実行しても変わらないので、日付をまたいで再実行しても同じ日の処理として扱える */
+	now: Date;
+};
+
 /**
  * メッセージ 1 件を実行する。失敗した場合は再実行までの秒数を返し、上限に達した場合はログを残して終了する。
  * 再実行の回数と間隔がどの環境でも同じになるように、すべての受信側がこれを使う
@@ -67,13 +73,13 @@ export const createRunner = <Context>(jobs: readonly Job<any, Context>[]) => {
 	/** @param attempt 何回目の実行か。最初は 1 */
 	return async (
 		{ id, attempt, message }: { id: string; attempt: number; message: unknown },
-		context: Context,
+		makeContext: () => Context,
 	): Promise<Outcome> => {
 		const { job: name, body } = (message ?? {}) as Partial<QueueMessage>;
 		try {
 			const job = byName.get(name ?? "");
 			if (!job) throw new Error(`処理が見つからない: ${name}`);
-			await job.run(await parse(job, body), context);
+			await job.run(await parse(job, body), makeContext());
 			return undefined;
 		} catch (error) {
 			const retryAfter = RETRY_DELAYS[attempt - 1];

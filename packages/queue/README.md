@@ -60,7 +60,7 @@ app.post("/signup", async (c) => {
 
 export default {
   fetch: app.fetch,
-  // 第 2 引数で返した値が、処理の `run` の第 2 引数になる
+  // 第 2 引数の関数が返した値が、処理の `run` の第 2 引数になる
   queue: cloudflareConsumer([notifySignup], (env: Env) => ({ env })),
 };
 ```
@@ -122,6 +122,7 @@ await notifySignup.run({ userId: "u1" }, { env });
 ## 動作の仕様
 
 - **再実行**: 失敗した場合は、10 秒後、1 分後、5 分後に再実行する。それでも失敗した場合は、エラーをログに出力して終了する
+- **時刻**: `cloudflareConsumer` の第 2 引数の関数は、第 3 引数で `{ now }` を受け取る（`sqliteQueue` の `start` では第 1 引数）。`now` は送信した時刻で、再実行しても変わらない。日付に関係する処理では、現在時刻ではなく `now` を使う
 - **重複**: まれに、同じ処理が 2 回実行されることがある。2 回実行されると困る処理では、実行済みかどうかを `run` の中で確認する
 - **順序**: 送信した順に実行されるとは限らない
 - **データ**: JSON で表現できる値だけを送信できる。`Date` などは送信時に例外を投げる。Cloudflare Queues の上限は 128 KB。大きいデータは DB などに保存し、ID を送信する

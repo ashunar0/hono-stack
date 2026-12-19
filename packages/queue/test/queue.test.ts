@@ -6,6 +6,8 @@ import type { CloudflareMessageBatch, CloudflareQueueBinding } from "../src/inde
 
 type Context = { log: string[] };
 
+const SENT_AT = new Date("2026-12-19T23:59:59Z");
+
 const greet = defineJob({
 	name: "greet",
 	schema: v.object({ name: v.pipe(v.string(), v.trim()) }),
@@ -22,7 +24,7 @@ const fail = defineJob({
 	},
 });
 
-const message = (body: unknown, attempts = 1) => ({ id: "m1", attempts, body, ack: vi.fn(), retry: vi.fn() });
+const message = (body: unknown, attempts = 1) => ({ id: "m1", timestamp: SENT_AT, attempts, body, ack: vi.fn(), retry: vi.fn() });
 
 const consume = async (...messages: ReturnType<typeof message>[]) => {
 	const log: string[] = [];
@@ -98,6 +100,25 @@ describe("cloudflareConsumer", () => {
 		expect(await consume(m)).toEqual(["hello asahi"]);
 		expect(m.ack).toHaveBeenCalledOnce();
 		expect(m.retry).not.toHaveBeenCalled();
+	});
+
+	it("送信した時刻を makeContext に渡す。再実行でも変わらない", async () => {
+		const times: Date[] = [];
+		const consumer = cloudflareConsumer([greet], (_env: object, _ctx: object, { now }) => {
+			times.push(now);
+			return { log: [] };
+		});
+		const m = { job: "greet", body: { name: "asahi" } };
+		await consumer({ messages: [message(m, 1), message(m, 2)] }, {}, {});
+		expect(times).toEqual([SENT_AT, SENT_AT]);
+	});
+
+	it("makeContext が失敗した場合も再実行する", async () => {
+		const m = message({ job: "greet", body: { name: "asahi" } });
+		await cloudflareConsumer([greet], (): Context => {
+			throw new Error("DB に接続できない");
+		})({ messages: [m] }, {}, {});
+		expect(m.retry).toHaveBeenCalledOnce();
 	});
 
 	it.each([

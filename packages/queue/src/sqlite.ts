@@ -1,10 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { buildDBClient, Runner, SqliteQueue as Liteque } from "liteque";
 import { createRunner, toMessage } from "./job";
-import type { Job, Queue, QueueMessage } from "./job";
+import type { Job, JobInfo, Queue, QueueMessage } from "./job";
 
-/** 何回目の実行かは liteque では数えられない（待ってから再実行すると数が増えない）ので、メッセージに含める */
-type Stored = { id: string; attempt: number; message: QueueMessage };
+/**
+ * 再実行するときは liteque のメッセージを新しく作り直すので、引き継ぐ値を含める。
+ * liteque の再実行を使わないのは、待ってから再実行すると、何回目の実行かがわからなくなるため
+ */
+type Stored = { id: string; attempt: number; sentAt: number; message: QueueMessage };
 
 export type SqliteQueue = Queue & {
 	/**
@@ -14,7 +17,7 @@ export type SqliteQueue = Queue & {
 	 * @param makeContext 処理の第 2 引数に渡す値を作る。処理 1 件ごとに呼び出す
 	 * @returns 停止する関数。実行中の処理が終わるまで待つ
 	 */
-	start: <Context>(jobs: readonly Job<any, Context>[], makeContext: () => Context) => () => Promise<void>;
+	start: <Context>(jobs: readonly Job<any, Context>[], makeContext: (info: JobInfo) => Context) => () => Promise<void>;
 };
 
 const POLL_INTERVAL_MS = 1000;
@@ -37,7 +40,12 @@ export const sqliteQueue = (path: string): SqliteQueue => {
 
 	return {
 		send: async (job, body) => {
-			await queue.enqueue({ id: randomUUID(), attempt: 1, message: await toMessage(job, body) });
+			await queue.enqueue({
+				id: randomUUID(),
+				attempt: 1,
+				sentAt: Date.now(),
+				message: await toMessage(job, body),
+			});
 		},
 
 		start: (jobs, makeContext) => {
@@ -47,7 +55,7 @@ export const sqliteQueue = (path: string): SqliteQueue => {
 					queue,
 					{
 						run: async ({ data }) => {
-							const outcome = await run(data, makeContext());
+							const outcome = await run(data, () => makeContext({ now: new Date(data.sentAt) }));
 							// 先に追加してから、今の処理を完了にする。途中でプロセスが終了しても、処理は失われない
 							if (outcome) {
 								await queue.enqueue(
