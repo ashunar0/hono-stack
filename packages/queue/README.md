@@ -2,12 +2,13 @@
 
 時間のかかる処理や、失敗する可能性のある処理を、レスポンスを返した後に実行するキュー。失敗した処理は自動で再実行する。
 
-現在は Cloudflare Queues と、テスト用のメモリに対応している。Node.js には今後対応する予定。
+Cloudflare Queues、SQLite（Node.js）、テスト用のメモリを、処理のコードを変えずに切り替えられる。
 
 ## インストール
 
 ```sh
 pnpm add "github:ashunar0/hono-stack#<タグ>&path:/packages/queue"
+pnpm add liteque better-sqlite3   # Node.js で使う場合だけ
 ```
 
 ## 使い方
@@ -78,6 +79,31 @@ export default defineConfig({
 ```
 
 `maxRetries: 3` を必ず指定する。省略すると、ローカルの開発サーバーでは再実行が 2 回で打ち切られ、最後のエラーログも出力されない（2026-12-19、`@cloudflare/vite-plugin` 2.0.3 で確認）。
+
+### Node.js
+
+SQLite のファイルに保存する。Redis などのサーバーは不要。
+
+```ts
+// src/server.ts
+import { sqliteQueue } from "@ashunar0/hono-stack-queue/sqlite";
+
+const queue = sqliteQueue("./data/jobs.db");
+
+// サーバーと同じプロセスで、処理を実行する
+const stop = queue.start([notifySignup], () => ({ env: process.env }));
+
+process.on("SIGTERM", async () => {
+  await stop(); // 実行中の処理が終わるまで待つ
+  process.exit(0);
+});
+```
+
+- アプリの DB とは別のファイルにする。ファイルを置くディレクトリは、先に作成しておく
+- プロセスを再起動しても、処理待ちのメッセージは残る
+- キューを 1 秒ごとに確認するので、実行の開始が最大で 1 秒ほど遅れる
+- 同時に実行する処理は 10 件まで、1 件の実行時間は 15 分まで
+- 実行中にプロセスが終了した処理は、15 分後に再実行する
 
 ### テスト
 
