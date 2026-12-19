@@ -1,0 +1,33 @@
+{
+  "name": "@ashunar0/hono-stack-test",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./d1": "./src/d1.ts",
+    "./sqlite": "./src/sqlite.ts",
+    "./postgres": "./src/postgres.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "check": "tsc",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261216.1",
+    "@electric-sql/pglite": "^0.6.3",
+    "@libsql/client": "^0.18.0",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "better-sqlite3": "^13.2.0",
+    "miniflare": "^5.20261216.0",
+    "pg": "^8.23.1",
+    "postgres": "^4.3.0",
+    "typescript": "^7.0.2",
+    "vitest": "5.0.5"
+  }
+}

@@ -17,6 +17,7 @@ pnpm add "github:ashunar0/hono-stack#<タグ>&path:/packages/<パッケージ>"
 | [`packages/icons`](./packages/icons)（`@ashunar0/hono-stack-icons`） | Lucide のアイコン（`@lucide/icons` のデータ）を `<svg>` として表示する Hono JSX コンポーネント |
 | [`packages/mail`](./packages/mail)（`@ashunar0/hono-stack-mail`） | メールの送信。Cloudflare Email Sending、SMTP（Node.js）、テスト用のメモリを切り替えられる |
 | [`packages/queue`](./packages/queue)（`@ashunar0/hono-stack-queue`） | レスポンスを返した後に処理を実行するキュー。失敗した処理は自動で再実行する。Cloudflare Queues、SQLite（Node.js）、テスト用のメモリを切り替えられる |
+| [`packages/test`](./packages/test)（`@ashunar0/hono-stack-test`） | DB を使うテストで、テストごとにデータを元に戻す。D1、SQLite、PostgreSQL に対応 |
 
 ## サンプルアプリ
 
