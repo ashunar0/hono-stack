@@ -1,5 +1,5 @@
 import { jsx, type FC } from "hono/jsx";
-import { assertJson } from "../shared/json";
+import { stringifyJson } from "../shared/json";
 import { STARTS, type Start } from "./start";
 
 type Island = { default: FC<any>; start?: Start };
@@ -13,10 +13,10 @@ export function wrapIsland(name: string, island: Island): FC<Record<string, unkn
   if (!STARTS.includes(start)) throw new Error(`${name} の start が不正: ${start}`);
 
   return (props) => {
-    for (const [key, value] of Object.entries(props)) assertJson(value, `${name} の ${key}`);
+    const json = stringifyJson(props, `${name} の props`);
     return jsx(
       "hono-island",
-      { name, start, props: JSON.stringify(props), style: "display:contents" },
+      { name, start, props: json, style: "display:contents" },
       jsx(Component, props),
     );
   };

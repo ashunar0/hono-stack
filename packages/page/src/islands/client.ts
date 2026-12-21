@@ -1,3 +1,4 @@
+import { parseJson } from "../shared/json";
 import { renderIsland } from "./render";
 import type { Start } from "./start";
 
@@ -43,7 +44,7 @@ export async function startIslands(modules: IslandModules): Promise<void> {
       if (!load) throw new Error(`島が見つからない: ${name}`);
 
       await ready(element);
-      await renderIsland(element, load, JSON.parse(element.getAttribute("props")!));
+      await renderIsland(element, load, parseJson(element.getAttribute("props")!));
       element.dataset.started = "";
     }),
   );

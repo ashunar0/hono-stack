@@ -34,7 +34,13 @@ describe("ReactScreen", () => {
     });
   });
 
+  test("Date は { $date: ISO 文字列 } にして残す", () => {
+    expect(String(<ReactScreen id="app" props={{ at: new Date("2026-12-21T00:00:00.000Z") }} src="/a.js" />)).toContain(
+      'data-props="{&quot;at&quot;:{&quot;$date&quot;:&quot;2026-12-21T00:00:00.000Z&quot;}}"',
+    );
+  });
+
   test("JSON にできない props は止める", () => {
-    expect(() => String(<ReactScreen id="app" props={{ at: new Date() }} src="/a.js" />)).toThrow("#app の props.at");
+    expect(() => String(<ReactScreen id="app" props={{ onClick: () => {} }} src="/a.js" />)).toThrow("#app の props.onClick");
   });
 });

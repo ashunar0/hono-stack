@@ -130,7 +130,7 @@ export default function Counter({ initial }: { initial: number }) {
 }
 ```
 
-ページでは、通常のコンポーネントと同じように import して使う。props に渡せるのは JSON にシリアライズできる値だけで、関数や Date を渡すとレンダリング時にエラーになる。2 つのアイランドで状態を共有する場合は、別ファイルに定義した signal を両方から import する。
+ページでは、通常のコンポーネントと同じように import して使う。props に渡せるのは JSON にシリアライズできる値と Date で、関数や Map などを渡すとレンダリング時にエラーになる。Date は `{ "$date": ISO 8601 の文字列 }` として HTML に埋め込まれ、ブラウザで Date に戻る（配列やオブジェクトの中にあっても戻る）。そのため、Invalid Date と、`$date` というキーを持つオブジェクトも渡せない。2 つのアイランドで状態を共有する場合は、別ファイルに定義した signal を両方から import する。
 
 アイランドは、ブラウザ側のエントリーポイント（`assets` に指定したファイル）で起動する。glob は `/` から始まるパスで書く。
 
@@ -154,7 +154,7 @@ export type WorkspaceProps = { files: Files };
 export const WORKSPACE_ID = "workspace";
 ```
 
-Hono のページには、`ReactScreen` でマウント先の要素を出力する。children はサーバーで HTML にレンダリングされ、`<template>` に入れて React 側に渡される。
+Hono のページには、`ReactScreen` でマウント先の要素を出力する。props に渡せる値はアイランドと同じで、Date も React 側で Date として受け取れる。children はサーバーで HTML にレンダリングされ、`<template>` に入れて React 側に渡される。
 
 ```tsx
 <ReactScreen<WorkspaceProps> id={WORKSPACE_ID} props={{ files }} src={assetUrl("src/apps/workspace/workspace.tsx")}>
@@ -238,7 +238,7 @@ Cloudflare 構成で `ViteClient` を使わないと、アイランドも React 
 | `src/ssg/` | 静的サイト生成と Worker のビルド、レンダリングの失敗時にビルドを中断する `failOnError` |
 | `src/dev-server/` | 開発サーバーの再読み込み（Node.js 構成の `handleHotUpdate` と Cloudflare 構成の `hotUpdate`）、`ViteClient` |
 | `src/assets/` | 出力ファイル名（`plugin.js`。両方の構成に対応）と URL（`url.ts`） |
-| `src/shared/` | アイランドと React の画面で共用する、JSON にシリアライズできるかの検証 |
+| `src/shared/` | アイランドと React の画面で共用する、props の JSON への変換（検証と Date の受け渡し）と復元 |
 
 `vite.config.ts` から読み込まれるファイルは JavaScript（`*.js`）で書き、型定義は `vite.d.ts` に置いている。理由は、リポジトリの README の「パッケージの実装ルール」を参照。
 

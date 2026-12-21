@@ -1,11 +1,11 @@
 /** @jsxImportSource hono/jsx */
 import type { Child } from "hono/jsx";
-import { assertJson } from "../shared/json";
+import { stringifyJson } from "../shared/json";
 
 type Props<P> = {
   /** 置き場所の要素の id。React 側の mountReactScreen にも同じ id を渡す。 */
   id: string;
-  /** React の画面に渡す値。JSON にできる値だけ。 */
+  /** React の画面に渡す値。JSON にできる値と Date だけ。Date は React の画面でも Date で受け取れる。 */
   props: P;
   /** React の画面を起動する JS の URL。assetUrl で作る。 */
   src: string;
@@ -23,12 +23,12 @@ type Props<P> = {
  * React 側と共有するのは、id と props の型だけ（どちらも使う側のファイルに置く）。
  */
 export function ReactScreen<P extends Record<string, unknown>>({ id, props, src, css, children }: Props<P>) {
-  assertJson(props, `#${id} の props`);
+  const json = stringifyJson(props, `#${id} の props`);
   return (
     <>
       {css && import.meta.env.PROD && <link rel="stylesheet" href={src.replace(/\.js$/, ".css")} />}
       {/* 島のタグと同じく箱を作らず、React の画面がページのレイアウト（flex、grid、height: 100%）にそのまま乗るようにする */}
-      <div id={id} data-props={JSON.stringify(props)} style="display:contents">
+      <div id={id} data-props={json} style="display:contents">
         {children !== undefined && <template>{children}</template>}
       </div>
       <script type="module" src={src} />

@@ -21,8 +21,15 @@ describe("wrapIsland", () => {
     expect(() => wrapIsland("/a.island.tsx", { default: Hello, start: "click" as never })).toThrow("start が不正");
   });
 
+  test("Date は { $date: ISO 文字列 } にして残す", () => {
+    const Island = wrapIsland("/a.island.tsx", { default: () => null });
+    expect(String(jsx(Island, { at: new Date("2026-12-21T00:00:00.000Z") }))).toContain(
+      'props="{&quot;at&quot;:{&quot;$date&quot;:&quot;2026-12-21T00:00:00.000Z&quot;}}"',
+    );
+  });
+
   test("JSON にできない props は止める", () => {
     const Island = wrapIsland("/a.island.tsx", { default: Hello });
-    expect(() => String(jsx(Island, { onClick: () => {} }))).toThrow("/a.island.tsx の onClick");
+    expect(() => String(jsx(Island, { onClick: () => {} }))).toThrow("/a.island.tsx の props.onClick");
   });
 });
