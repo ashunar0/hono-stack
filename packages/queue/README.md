@@ -43,6 +43,17 @@ export const signup = async (queue: Queue, userId: string) => {
 
 `send` は、キューに追加した時点で完了する。処理の結果は受け取れない。
 
+`send` が使うのは `name` と `schema` だけなので、`run` のない値も渡せる。送信する側で処理の内容を import したくない場合（循環参照になるなど）に使う。
+
+```ts
+export const notifySignupMessage = { name: "notify-signup", schema: v.object({ userId: v.string() }) };
+
+await queue.send(notifySignupMessage, { userId });
+
+// 処理を定義するファイル
+export const notifySignup = defineJob({ ...notifySignupMessage, run: async ({ userId }) => {} });
+```
+
 ### Cloudflare
 
 1 つのキューで、すべての処理を実行する。処理を追加しても、Cloudflare の設定は変わらない。

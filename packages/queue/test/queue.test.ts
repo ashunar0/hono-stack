@@ -47,6 +47,16 @@ describe("send", () => {
 		expect(queue.sent).toEqual([{ job: "greet", body: { name: "asahi" } }]);
 	});
 
+	it("run のない、名前とデータの形だけでも送信できる", async () => {
+		const queue = memoryQueue();
+		const message = { name: "greet", schema: greet.schema };
+		await queue.send(message, { name: "asahi" });
+		expect(queue.sent).toEqual([{ job: "greet", body: { name: "asahi" } }]);
+
+		// @ts-expect-error name は文字列
+		await expect(queue.send(message, { name: 1 })).rejects.toThrow("greet のデータの形が正しくない");
+	});
+
 	it("データの型を schema から決める", () => {
 		const queue = memoryQueue();
 		// @ts-expect-error name は文字列

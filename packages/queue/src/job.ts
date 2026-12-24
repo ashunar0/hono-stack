@@ -9,6 +9,12 @@ export type Job<Schema extends StandardSchemaV1 = StandardSchemaV1, Context = ne
 	run: (body: StandardSchemaV1.InferOutput<Schema>, context: Context) => Promise<void>;
 };
 
+/**
+ * 送信に必要な、処理の名前とデータの形。`Job` もそのまま渡せる。
+ * 送信する側で `run` を import したくない場合（循環参照になるなど）は、これだけを別のファイルに定義する
+ */
+export type JobMessage<Schema extends StandardSchemaV1 = StandardSchemaV1> = Pick<Job<Schema>, "name" | "schema">;
+
 /** 後から実行する処理を定義する */
 export const defineJob = <Schema extends StandardSchemaV1, Context = unknown>(
 	job: Job<Schema, Context>,
@@ -17,7 +23,7 @@ export const defineJob = <Schema extends StandardSchemaV1, Context = unknown>(
 export type Queue = {
 	/** 処理をキューに追加する。データの形が正しくない場合や、追加できなかった場合は例外を投げる */
 	send: <Schema extends StandardSchemaV1>(
-		job: Job<Schema, never>,
+		job: JobMessage<Schema>,
 		body: StandardSchemaV1.InferInput<Schema>,
 	) => Promise<void>;
 };
@@ -26,7 +32,7 @@ export type Queue = {
 export type QueueMessage = { job: string; body: unknown };
 
 const parse = async <Schema extends StandardSchemaV1>(
-	job: Job<Schema, never>,
+	job: JobMessage<Schema>,
 	body: unknown,
 ): Promise<StandardSchemaV1.InferOutput<Schema>> => {
 	const result = await job.schema["~standard"].validate(body);
@@ -43,7 +49,7 @@ const parse = async <Schema extends StandardSchemaV1>(
  * Date など JSON で送れない値は、実行時ではなく送信時にエラーになる
  */
 export const toMessage = async <Schema extends StandardSchemaV1>(
-	job: Job<Schema, never>,
+	job: JobMessage<Schema>,
 	body: unknown,
 ): Promise<QueueMessage> => {
 	const json = JSON.parse(JSON.stringify(body) ?? "null") as unknown;
