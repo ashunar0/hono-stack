@@ -103,11 +103,7 @@ export type MdxOptions = {
  */
 export function mdxOptions(options?: MdxContentOptions): MdxOptions;
 
-/**
- * Shiki の transformer。行末の `// [!code ++]` の行に `diff add`、`// [!code highlight]` の行に
- * `highlighted` の class を付け、印を消す。pre には `has-diff` / `has-highlighted` が付く。
- */
-export const lineMarks: ShikiTransformer;
+export { lineMarks } from "./line-marks.js";
 
 /** title の付いた単独の画像を figure と figcaption にする remark プラグイン。 */
 export function remarkFigure(): (tree: MdastRoot) => void;

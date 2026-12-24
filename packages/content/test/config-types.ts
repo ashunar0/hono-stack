@@ -1,8 +1,9 @@
 /*
- * config.d.ts（手で書いた型）と、中身の JS の JSDoc の型が食い違わないことを、型チェック（pnpm check）で確かめる。
+ * config.d.ts・line-marks.d.ts（手で書いた型）と、中身の JS の JSDoc の型が食い違わないことを、型チェック（pnpm check）で確かめる。
  * 実行はしない。中身の JS は .d.ts の無いファイルから直に読み、JSDoc の型を使わせる。
  */
 import type * as Entry from "../src/config";
+import type * as LineMarksEntry from "../src/line-marks";
 import type * as Pipeline from "../src/markdown/pipeline.js";
 import type * as Headings from "../src/markdown/headings.js";
 import type * as Options from "../src/mdx/options.js";
@@ -23,6 +24,7 @@ export type Checks = [
 	Check<Same<ReturnType<typeof Entry.contentPlugins>, ReturnType<typeof Pipeline.contentPlugins>>>,
 	Check<Same<typeof Entry.mdxOptions, typeof Options.mdxOptions>>,
 	Check<Same<typeof Entry.lineMarks, typeof LineMarks.lineMarks>>,
+	Check<Same<typeof LineMarksEntry, typeof LineMarks>>,
 	Check<Same<Parameters<typeof Entry.remarkLinkCard>, Parameters<typeof LinkCard.remarkLinkCard>>>,
 	Check<Same<Parameters<typeof Entry.rehypeLocalImage>, Parameters<typeof LocalImage.rehypeLocalImage>>>,
 	Check<Same<Parameters<typeof Entry.remarkFigure>, Parameters<typeof Figure.remarkFigure>>>,

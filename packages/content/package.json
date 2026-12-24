@@ -9,7 +9,11 @@
       "types": "./src/config.d.ts",
       "default": "./src/config.js"
     },
-    "./hono": "./src/hono/index.ts"
+    "./hono": "./src/hono/index.ts",
+    "./line-marks": {
+      "types": "./src/line-marks.d.ts",
+      "default": "./src/line-marks.js"
+    }
   },
   "files": [
     "src",

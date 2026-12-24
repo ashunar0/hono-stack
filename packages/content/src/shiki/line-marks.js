@@ -16,7 +16,7 @@
  * - `// [!code ++]` の行に `diff add`、pre に `has-diff`
  * - `// [!code highlight]` の行に `highlighted`、pre に `has-highlighted`
  */
-const MARK = /\s*(?:\/\/|\/\*|<!--)\s*\[!code (\+\+|highlight)\]\s*(?:\*\/|-->)?\s*$/;
+export const LINE_MARK = /\s*(?:\/\/|\/\*|<!--)\s*\[!code (\+\+|highlight)\]\s*(?:\*\/|-->)?\s*$/;
 
 /** @typedef {"++" | "highlight"} Mark */
 
@@ -37,7 +37,7 @@ export const lineMarks = {
 		/** @type {Map<number, Mark>} */
 		const marks = new Map();
 		const lines = code.split("\n").map((line, i) => {
-			const m = line.match(MARK);
+			const m = line.match(LINE_MARK);
 			if (!m) return line;
 			marks.set(i + 1, /** @type {Mark} */ (m[1]));
 			return line.slice(0, m.index);

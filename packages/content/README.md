@@ -20,8 +20,9 @@ Markdown（`.md`）と MDX を HTML に変換する remark / rehype プラグイ
 | `./config` | vite.config.ts などの設定ファイルで使うもの（`mdxOptions`、プラグイン、プラグインのセット） | JavaScript（型は JSDoc で書き、エントリーポイントの型定義は `config.d.ts` を手書き） |
 | `.` | アプリのコードで使うもの（`createMarkdownProcessor`、`readMdxModules` など） | TypeScript |
 | `./hono` | Hono JSX が必要なもの（`contentPart`） | TypeScript |
+| `./line-marks` | 行のマーカーだけを Worker やブラウザのコードで使うもの（`lineMarks`、`LINE_MARK`）。Shiki を読み込まないので、バンドルが大きくならない | JavaScript（型定義は `line-marks.d.ts` を手書き） |
 
-Vite は vite.config.ts が import するパッケージを変換せずに Node.js に読み込ませるため、`./config` とその依存ファイルは JavaScript で書いている。`.` と `./config` は Hono に依存しない。
+Vite は vite.config.ts が import するパッケージを変換せずに Node.js に読み込ませるため、`./config` とその依存ファイルは JavaScript で書いている。`./hono` 以外は Hono に依存しない。
 
 ## インストール
 
@@ -152,6 +153,13 @@ createMarkdownProcessor({
 | `remarkLinkCard`・`remarkFigure`・`rehypeLocalImage`・`lineMarks` | 「プラグイン」を参照 |
 | 型 | `ContentPluginOptions`、`ContentPlugins`、`MarkdownHeading`、`ShikiConfig`、`MdxOptions`、`MdxContentOptions`、`MdxOnlyOptions`、`LinkCardOptions`、`LinkCardClassNames`、`LinkPreview`、`LocalImageOptions`、`ResolvedImage` |
 
+### `./line-marks`（`src/line-marks.js`、型定義は `src/line-marks.d.ts`）
+
+| 名前 | 内容 |
+|---|---|
+| `lineMarks` | `./config` の `lineMarks` と同じもの |
+| `LINE_MARK` | 行末のマーカーに一致する正規表現。1 つ目のグループは `++` か `highlight` |
+
 ### `.`（`src/index.ts`）
 
 | 名前 | 内容 |
@@ -182,7 +190,7 @@ createMarkdownProcessor({
 | `plugins/` | リンクカード、figure、相対パスの画像（すべて JavaScript） | なし |
 | `hono/` | Hono JSX に依存するもの | なし |
 
-`.js` のファイルは、`config.js` から直接または間接的に import されるもの。`config.d.ts` と JSDoc の型が一致していることは、`test/config-types.ts` の型チェックで確認している。
+`.js` のファイルは、`config.js` と `line-marks.js` から直接または間接的に import されるもの。`config.d.ts`・`line-marks.d.ts` と JSDoc の型が一致していることは、`test/config-types.ts` の型チェックで確認している。
 
 ## Astro 版との違い
 
