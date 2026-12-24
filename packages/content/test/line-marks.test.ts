@@ -22,6 +22,16 @@ describe("./line-marks", () => {
 		expect(line).not.toMatch(LINE_MARK);
 	});
 
+	test.each([
+		["空白だけ", " ".repeat(50_000)],
+		["コメントの記号の後", `//${" ".repeat(50_000)}x`],
+		["マーカーの後", `// [!code ++]${" ".repeat(50_000)}x`],
+	])("空白が長く続く行でも遅くならない（%s）", (_, line) => {
+		const start = performance.now();
+		expect(line).not.toMatch(LINE_MARK);
+		expect(performance.now() - start).toBeLessThan(200);
+	});
+
 	test("Shiki などのパッケージを読み込まない", () => {
 		const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 		const imports = ["../src/line-marks.js", "../src/shiki/line-marks.js"].flatMap((path) =>

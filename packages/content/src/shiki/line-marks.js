@@ -16,7 +16,8 @@
  * - `// [!code ++]` の行に `diff add`、pre に `has-diff`
  * - `// [!code highlight]` の行に `highlighted`、pre に `has-highlighted`
  */
-export const LINE_MARK = /\s*(?:\/\/|\/\*|<!--)\s*\[!code (\+\+|highlight)\]\s*(?:\*\/|-->)?\s*$/;
+// 空白が長く続く行でも遅くならない形にしてある。空白の途中からは探さず、`\s*` を 2 つ続けて並べない
+export const LINE_MARK = /(?<!\s)\s*(?:\/\/|\/\*|<!--)\s*\[!code (\+\+|highlight)\]\s*(?:(?:\*\/|-->)\s*)?$/;
 
 /** @typedef {"++" | "highlight"} Mark */
 
