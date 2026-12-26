@@ -63,6 +63,7 @@ export default defineConfig({
 |---|---|---|
 | アイランド | 常時 | サーバーで `*.island.tsx` を import すると、アイランドのタグでラップしたコンポーネントに置き換える |
 | hono の重複解消 | 常時 | `resolve.dedupe: ["hono"]` を設定する（「プロジェクト外の MDX」を参照） |
+| 依存の事前バンドル | `vite dev` | アイランドと React の画面が使う依存を、起動時に事前バンドルする（「依存の事前バンドル」を参照） |
 | assets | `vite build` | `assets` のファイルを `assets/<ファイル名>` という固定の名前で出力する |
 | 開発サーバー | `vite dev` | `@hono/vite-dev-server` を起動する。サーバーだけで使うファイルを変更すると、ページを再読み込みする（「開発サーバーの再読み込み」を参照） |
 | 静的サイト生成 | `vite build` | `@hono/vite-ssg` を実行する。`disableSSG()` を付けたルートは出力しない。レンダリングに失敗した（ステータスが 500 の）ページがあると、ビルドを中断する |
@@ -101,6 +102,7 @@ export default defineConfig({
 |---|---|---|
 | アイランド | 常時 | Node.js 構成と同じ |
 | hono の重複解消 | 常時 | Node.js 構成と同じ |
+| 依存の事前バンドル | `vite dev` | Node.js 構成と同じ |
 | assets | `vite build` | `assets` のファイルを、client 環境にだけ固定の名前で出力する。`build.rollupOptions` に書くと、Worker 環境のエントリーポイントまで置き換わるため |
 | 再読み込み | `vite dev` | Worker 側（client 以外の環境）のモジュールが変更されると、ページを再読み込みする。HTML は Worker が生成するため、ブラウザ側の HMR だけでは画面に反映されない |
 
@@ -113,6 +115,25 @@ export default defineConfig({
 教材などの MDX を別のリポジトリ（プロジェクトの外）から読み込むと、`vite build` が失敗することがある。MDX に追加される `hono/jsx/jsx-runtime` の import が、MDX ファイルのある場所を起点に解決され、見つからないため。開発中は依存関係の事前バンドルによって解決できるので、ビルドするまで気づきにくい。
 
 `honoPage` はどちらの構成でも `resolve.dedupe: ["hono"]` を追加し、プロジェクトの `hono` を参照させている。
+
+### 依存の事前バンドル
+
+`honoPage` は、開発サーバーの `optimizeDeps` に次の設定を追加する。アイランドが使う依存を、利用側で `optimizeDeps.include` に書く必要はない。
+
+| 設定 | 追加する値 | 目的 |
+|---|---|---|
+| `entries` | `assets` に指定したファイル | `import.meta.glob` で読み込むアイランドまでたどり、使っている依存を起動時にすべて見つける |
+| `include` | `hono/jsx`、`hono/jsx/dom`、`hono/jsx/jsx-dev-runtime`、`hono/jsx/signal` | 開発サーバーの起動後に最初のアイランドを追加しても、`hono/jsx` が二重に読み込まれないようにする |
+
+Vite は `index.html` か `input` をもとに依存を探すが、開発中の `honoPage` にはどちらもない。この設定がないと、最初のページを表示している途中で事前バンドルがやり直される。その際、`@ashunar0/hono-stack-page/client` のチャンクに含まれる `hono/jsx/dom` が変わっても、Vite 8.4.4 はページを再読み込みしない。古い `hono/jsx/dom` と新しい `hono/jsx/signal` が混在し、エラーが出ないままアイランドの文字が消える。開発サーバーが古いファイルを返し続けるため、手動で再読み込みしても直らず、開発サーバーの再起動が必要になる。
+
+利用側で `optimizeDeps` を設定した場合の扱いは次のとおり。
+
+- `entries` と `include`: 利用側の値に追加する
+- `exclude`: 指定された依存は `include` に追加しない
+- `noDiscovery: true`: 何も追加しない
+
+`entries` を設定すると、Vite は `index.html` から依存を探さなくなる。`assets` 以外にも依存を探すファイルがある場合は、`optimizeDeps.entries` に追加する。
 
 ### アイランド
 
@@ -236,7 +257,7 @@ Cloudflare 構成で `ViteClient` を使わないと、アイランドも React 
 | `src/islands/` | アイランド。Vite プラグイン（`plugin.js`）、サーバーでのラップ（`server.ts`）、ブラウザでの検出と起動（`client.ts`）、レンダラー（`render.ts`） |
 | `src/react-screen/` | React の画面。マウント先を出力する Hono コンポーネント（`server.tsx`）、React 側のマウント処理（`client.tsx`） |
 | `src/ssg/` | 静的サイト生成と Worker のビルド、レンダリングの失敗時にビルドを中断する `failOnError` |
-| `src/dev-server/` | 開発サーバーの再読み込み（Node.js 構成の `handleHotUpdate` と Cloudflare 構成の `hotUpdate`）、`ViteClient` |
+| `src/dev-server/` | 開発サーバーの再読み込み（Node.js 構成の `handleHotUpdate` と Cloudflare 構成の `hotUpdate`）、依存の事前バンドル（`deps.js`）、`ViteClient` |
 | `src/assets/` | 出力ファイル名（`plugin.js`。両方の構成に対応）と URL（`url.ts`） |
 | `src/shared/` | アイランドと React の画面で共用する、props の JSON への変換（検証と Date の受け渡し）と復元 |
 

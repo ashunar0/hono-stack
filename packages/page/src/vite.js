@@ -2,6 +2,7 @@
 // vite.config.ts から読むファイルは JS で書く。Vite は設定ファイルの import を Node にそのまま読ませるので、
 // TS だと読み込めない（とくに node_modules の中にあるとき）。型は vite.d.ts に書く。
 import { clientAssets, pageAssets } from "./assets/plugin.js";
+import { optimizeIslandDeps } from "./dev-server/deps.js";
 import { reloadOnServerChange, reloadOnWorkerChange } from "./dev-server/reload.js";
 import { islands } from "./islands/plugin.js";
 
@@ -10,7 +11,7 @@ import { islands } from "./islands/plugin.js";
 /** @param {import("./vite").HonoPageOptions} options */
 export function honoPage(options) {
   /** @type {PluginOption[]} */
-  const common = [islands(), dedupeHono()];
+  const common = [islands(), dedupeHono(), optimizeIslandDeps(options.assets)];
   if (options.runtime === "cloudflare") {
     return [...common, clientAssets(options.assets), reloadOnWorkerChange()];
   }

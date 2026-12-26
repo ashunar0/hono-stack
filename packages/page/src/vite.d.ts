@@ -34,7 +34,8 @@ export type HonoPageOptions = HonoPageNodeOptions | HonoPageCloudflareOptions;
 /**
  * Hono でページを描くための Vite のプラグインをまとめて返す。
  *
- * どちらの形でも: サーバーで `*.island.tsx` を島に包む。hono をプロジェクトの hono から探す（resolve.dedupe）
+ * どちらの形でも: サーバーで `*.island.tsx` を島に包む。hono をプロジェクトの hono から探す（resolve.dedupe）。
+ * 開発サーバーの起動時に、assets からたどれる依存と hono/jsx を事前バンドルする（optimizeDeps）
  *
  * `runtime` を省いたとき（Node）:
  * - 開発: @hono/vite-dev-server（サーバーだけのファイルを変えたら再読み込みする）
