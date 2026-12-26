@@ -165,6 +165,25 @@ void startIslands(import.meta.glob("/src/**/*.island.tsx"));
 
 アイランドのレンダラーを指定しているのは `src/islands/render.ts` だけ。React で動作するアイランドを追加する場合は、このファイルでアイランドごとにレンダラーを切り替え、サーバー側の `src/islands/server.ts` で React コンポーネントを HTML にレンダリングする。
 
+#### 開発中だけ使うアイランド
+
+開発用のログイン切り替えなど、開発中だけ使うアイランドも、`startIslands` に渡す glob に含まれていると、`vite build` で JS と CSS が本番の assets に出力される。ファイル名を `*.dev.island.tsx` にして、開発中だけ読み込む。
+
+```ts
+import { startIslands } from "@ashunar0/hono-stack-page/client";
+
+const islands = import.meta.glob(["/src/**/*.island.tsx", "!/src/**/*.dev.island.tsx"]);
+const devIslands = import.meta.env.DEV ? import.meta.glob("/src/**/*.dev.island.tsx") : {};
+
+void startIslands({ ...islands, ...devIslands });
+```
+
+ページ側でも、開発中だけレンダリングする。この条件がないと、本番のページに起動しないアイランドが表示され、ブラウザでエラーになる。
+
+```tsx
+{import.meta.env.DEV && <DevLogin />}
+```
+
 ### React の画面
 
 Hono 側と React 側で共有するのは、id と props の型だけ。どちらも利用側のファイル（例: `src/apps/workspace/props.ts`）に定義する。
