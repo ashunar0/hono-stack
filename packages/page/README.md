@@ -67,6 +67,7 @@ export default defineConfig({
 | assets | `vite build` | `assets` のファイルを `assets/<ファイル名>` という固定の名前で出力する |
 | 開発サーバー | `vite dev` | `@hono/vite-dev-server` を起動する。サーバーだけで使うファイルを変更すると、ページを再読み込みする（「開発サーバーの再読み込み」を参照） |
 | 静的サイト生成 | `vite build` | `@hono/vite-ssg` を実行する。`disableSSG()` を付けたルートは出力しない。レンダリングに失敗した（ステータスが 500 の）ページがあると、ビルドを中断する |
+| SSG 用サーバーの初期化 | `vite build` | `@hono/vite-ssg` が内部で作る開発サーバーで、プラグインの `buildStart` を実行する（「CSS を import するアイランド」を参照） |
 | Worker | `vite build --ssr <entry>` | `disableSSG()` を付けたルートをリクエストごとにレンダリングする Cloudflare Worker をビルドする。依存関係もすべて 1 ファイルにバンドルする |
 
 静的サイト生成だけなら、`vite build` のみでよい。リクエストごとにレンダリングするルートがある場合は、同じエントリーポイントを 2 回ビルドし、wrangler の `assets` に 1 回目の出力先を指定する。dist にファイルがある URL ではそのファイルが返り、ファイルがない URL だけを Worker が処理する。
@@ -164,6 +165,12 @@ void startIslands(import.meta.glob("/src/**/*.island.tsx"));
 アイランドのないページで読み込まれる JS は、このエントリーポイント（gzip で約 1.5 kB）だけ。Hono の DOM 用ランタイムは、アイランドのあるページでだけ読み込む。
 
 アイランドのレンダラーを指定しているのは `src/islands/render.ts` だけ。React で動作するアイランドを追加する場合は、このファイルでアイランドごとにレンダラーを切り替え、サーバー側の `src/islands/server.ts` で React コンポーネントを HTML にレンダリングする。
+
+#### CSS を import するアイランド
+
+アイランドのファイルで CSS や CSS Modules を import できる。ビルド後の CSS は、アイランドの JS と一緒に読み込まれる。ページの HTML に `<link>` は出力されないので、アイランドが起動するまでスタイルは適用されない。最初の表示から必要なスタイルは、`assets` に指定した CSS に書く。
+
+Node.js 構成では、`@hono/vite-ssg` 0.3.3 が内部で開発サーバーを作り、ページをレンダリングする。このサーバーではプラグインの `buildStart` が実行されないため、そのままだと、サーバー側で CSS を import した時点で Vite の CSS の処理がエラーになり、`vite build` が失敗する。`honoPage` は、このサーバーで `buildStart` を実行してからレンダリングさせている。
 
 #### 開発中だけ使うアイランド
 
@@ -275,7 +282,7 @@ Cloudflare 構成で `ViteClient` を使わないと、アイランドも React 
 |---|---|
 | `src/islands/` | アイランド。Vite プラグイン（`plugin.js`）、サーバーでのラップ（`server.ts`）、ブラウザでの検出と起動（`client.ts`）、レンダラー（`render.ts`） |
 | `src/react-screen/` | React の画面。マウント先を出力する Hono コンポーネント（`server.tsx`）、React 側のマウント処理（`client.tsx`） |
-| `src/ssg/` | 静的サイト生成と Worker のビルド、レンダリングの失敗時にビルドを中断する `failOnError` |
+| `src/ssg/` | 静的サイト生成と Worker のビルド、SSG 用サーバーの初期化、レンダリングの失敗時にビルドを中断する `failOnError` |
 | `src/dev-server/` | 開発サーバーの再読み込み（Node.js 構成の `handleHotUpdate` と Cloudflare 構成の `hotUpdate`）、依存の事前バンドル（`deps.js`）、`ViteClient` |
 | `src/assets/` | 出力ファイル名（`plugin.js`。両方の構成に対応）と URL（`url.ts`） |
 | `src/shared/` | アイランドと React の画面で共用する、props の JSON への変換（検証と Date の受け渡し）と復元 |

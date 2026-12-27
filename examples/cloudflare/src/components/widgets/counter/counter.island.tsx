@@ -1,4 +1,5 @@
 import { useState } from "hono/jsx";
+import "./counter.css";
 
 /** Durable Object の数を表示し、ボタンで 1 増やす島。 */
 export default function Counter({ name, initial }: { name: string; initial: number }) {

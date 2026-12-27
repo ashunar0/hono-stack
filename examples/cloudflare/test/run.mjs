@@ -91,6 +91,8 @@ async function check(type, kind, origin) {
   // 島と Durable Object。島の数は DO が持ち、読み込み直しても残る
   await open("/counter");
   await page.waitForSelector("hono-island[data-started]");
+  // 島が import した CSS が、ビルドしたあとも当たる
+  assert.equal(await page.locator(".counter output").evaluate((el) => getComputedStyle(el).fontVariantNumeric), "tabular-nums", "島の CSS が当たっていない");
   const count = Number(await page.locator(".counter output").textContent());
   await page.getByRole("button", { name: "増やす" }).click();
   await page.waitForFunction((n) => document.querySelector(".counter output")?.textContent === String(n), count + 1);

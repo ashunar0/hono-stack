@@ -72,6 +72,8 @@ async function check(type, kind, origin) {
   await page.locator(".counter button").click();
   await page.locator(".counter button").click();
   assert.equal(await page.locator(".counter output").textContent(), "2");
+  // 島が import した CSS が、ビルドしたあとも当たる
+  assert.equal(await page.locator(".counter output").evaluate((el) => getComputedStyle(el).fontVariantNumeric), "tabular-nums", "島の CSS が当たっていない");
   // 起動前に正解しておいても、起動したときに反映される（signal の共有）
   await page.locator(".quiz").first().getByRole("button", { name: "count.value++" }).click();
   assert.equal(await page.locator("hono-island[start=visible][data-started]").count(), 0);

@@ -24,7 +24,11 @@ export function honoPage(options) {
     import("@hono/vite-dev-server").then(({ default: devServer }) =>
       devServer({ handleHotUpdate: reloadOnServerChange, ...devOptions, entry }),
     ),
-    import("./ssg/plugin.js").then(({ staticPages, workerBuild }) => [staticPages({ ...ssg, entry }), workerBuild()]),
+    import("./ssg/plugin.js").then(({ staticPages, startSsgServer, workerBuild }) => [
+      staticPages({ ...ssg, entry }),
+      startSsgServer(),
+      workerBuild(),
+    ]),
   ];
 }
 

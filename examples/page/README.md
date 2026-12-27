@@ -27,6 +27,7 @@ pnpm test      # E2E テスト（先に pnpm build が必要）
 `pnpm test`（`test/run.mjs`）は、Playwright の Chromium と WebKit を使い、開発サーバーとビルド結果（wrangler dev）の両方で次の項目を確認する。
 
 - アイランドの 3 つの起動条件と、signal による状態の共有
+- アイランドが import した CSS の適用
 - アイランドの JS と React が、必要なページでだけ読み込まれること
 - React の画面と、サーバーでレンダリングした手順の表示
 - 静的ファイルと Worker のレスポンスの振り分け、Cookie、CSRF 対策、入力のバリデーション

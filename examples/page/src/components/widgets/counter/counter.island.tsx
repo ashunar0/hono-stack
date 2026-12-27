@@ -1,5 +1,6 @@
 import { signal } from "hono/jsx/signal";
 import type { Start } from "@ashunar0/hono-stack-page";
+import "./counter.css";
 
 // 急がない部品なので、ブラウザが手すきになってから起動する
 export const start: Start = "idle";
