@@ -5,6 +5,7 @@ import { clientAssets, pageAssets } from "./assets/plugin.js";
 import { optimizeIslandDeps } from "./dev-server/deps.js";
 import { reloadOnServerChange, reloadOnWorkerChange } from "./dev-server/reload.js";
 import { islands } from "./islands/plugin.js";
+import { collectStyles } from "./styles/plugin.js";
 
 /** @import { PluginOption } from "vite" */
 
@@ -12,8 +13,11 @@ import { islands } from "./islands/plugin.js";
 export function honoPage(options) {
   /** @type {PluginOption[]} */
   const common = [islands(), dedupeHono(), optimizeIslandDeps(options.assets)];
+  if (options.collectCss) {
+    common.push(collectStyles({ entry: options.runtime === "cloudflare" ? undefined : options.entry, assets: options.assets }));
+  }
   if (options.runtime === "cloudflare") {
-    return [...common, clientAssets(options.assets), reloadOnWorkerChange()];
+    return [...common, clientAssets(options.assets), reloadOnWorkerChange({ collectCss: options.collectCss })];
   }
   const { entry, assets, devServer: devOptions, ssg } = options;
   return [

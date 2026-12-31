@@ -1,4 +1,5 @@
 // @ts-check
+import { isCSSRequest } from "vite";
 
 /**
  * サーバーだけで使うファイル（画面や MDX）が変わったら、ページを再読み込みする。
@@ -24,14 +25,17 @@ export function reloadOnServerChange({ server, file, modules }) {
  * @cloudflare/vite-plugin と並べる形の再読み込み。Worker の側（client 以外の環境）のモジュールが変わったら、
  * ページを再読み込みする。HTML は Worker が作るので、ブラウザ側の HMR だけでは画面が変わらない。
  * ブラウザが読んでいるファイル（島など）でも再読み込みする。サーバーが描く HTML も変わるため。
+ * @param {{ collectCss?: boolean }} [options] CSS を集めるときは、ページが `<link>` で読んでいる CSS を Vite が差し替えるので、
+ *   再読み込みしない。CSS Modules は、クラス名が変わると HTML も変わるので再読み込みする
  * @returns {import("vite").Plugin}
  */
-export function reloadOnWorkerChange() {
+export function reloadOnWorkerChange({ collectCss = false } = {}) {
   return {
     name: "hono-stack-page:reload",
     apply: "serve",
-    hotUpdate({ modules, server }) {
+    hotUpdate({ file, modules, server }) {
       if (this.environment.name === "client" || modules.length === 0) return;
+      if (collectCss && isCSSRequest(file) && !/\.module\.\w+$/.test(file)) return;
       server.environments.client.hot.send({ type: "full-reload" });
     },
   };

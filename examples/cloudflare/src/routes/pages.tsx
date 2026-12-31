@@ -1,6 +1,7 @@
 import { assetUrl, ReactScreen } from "@ashunar0/hono-stack-page";
 import { Hono } from "hono";
 import { EDITOR_ID, type EditorProps } from "@/apps/editor/props";
+import { Toc } from "@/components/shared/toc";
 import Counter from "@/components/widgets/counter/counter.island";
 import { getLesson, lessonSlugs } from "@/content/lessons";
 import { counter } from "@/features/counter/queries";
@@ -34,15 +35,7 @@ export const pagesRoute = new Hono()
     return c.render(
       <article>
         <h1>{lesson.meta.title}</h1>
-        <nav class="toc">
-          <ul>
-            {lesson.headings.map((h) => (
-              <li>
-                <a href={`#${h.slug}`}>{h.text}</a>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <Toc headings={lesson.headings} />
         <Content />
       </article>,
       { title: lesson.meta.title },

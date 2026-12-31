@@ -30,6 +30,39 @@ for (let i = 0; ; i++) {
 const dev = await createServer({ server: { port: 4802, strictPort: true }, logLevel: "warn" });
 await dev.listen();
 
+/**
+ * JavaScript を止めた最初の表示で、コンポーネントが import した CSS が付いている。
+ * unused は、そのページで使わないコンポーネントの CSS の一部。
+ */
+async function checkFirstView(type, origin, pages) {
+  const browser = await type.launch();
+  for (const { path, selector, property, value, unused } of pages) {
+    // CSS の中身を読めるよう、キャッシュのない状態で開く
+    const page = await browser.newPage({ javaScriptEnabled: false });
+    const sheets = [];
+    page.on("response", (r) => r.request().resourceType() === "stylesheet" && sheets.push(r.text()));
+    const res = await page.goto(origin + path, { waitUntil: "networkidle" });
+    const css = (await res.text()) + (await Promise.all(sheets)).join();
+    const actual = await page.locator(selector).first().evaluate((el, name) => getComputedStyle(el)[name], property);
+    assert.equal(actual, value, `${path} の ${selector} に CSS が付いていない`);
+    for (const each of unused) assert.equal(css.includes(each), false, `${path} に、使わない CSS（${each}）がある`);
+    await page.close();
+  }
+  await browser.close();
+}
+
+const firstViews = [
+  // サーバーだけのコンポーネント（2 つめは CSS Modules）
+  { path: "/", selector: ".lesson-list p", property: "marginTop", value: "0px", unused: [".quiz", ".workspace-frame", ".code-block"] },
+  { path: "/lessons/jsx", selector: "aside", property: "borderLeftWidth", value: "4px", unused: [".quiz", ".workspace-frame", ".lesson-list"] },
+  // アイランド
+  { path: "/lessons/signal", selector: ".quiz", property: "borderTopWidth", value: "1px", unused: [".workspace-frame", ".lesson-list"] },
+  // React の画面。中身は JavaScript が描くので、置き場所の枠の CSS だけを見る
+  { path: "/workspace/button", selector: ".workspace-frame", property: "display", value: "flex", unused: [".quiz", ".lesson-list"] },
+  // リクエストごとに描く画面
+  { path: "/me", selector: "body", property: "marginTop", value: "0px", unused: [".quiz", ".workspace-frame", ".lesson-list"] },
+];
+
 async function check(type, kind, origin) {
   const browser = await type.launch();
   const page = await browser.newPage();
@@ -148,6 +181,7 @@ async function check(type, kind, origin) {
     await page.waitForFunction(() => document.querySelector("h1")?.textContent === "JSX で HTML を書く", null, { timeout: 10000 });
   }
 
+  await checkFirstView(type, origin, firstViews);
   assert.deepEqual(errors, []);
   console.log(`ok ${type.name()} ${kind}`);
   await browser.close();

@@ -50,12 +50,14 @@ export function startSsgServer() {
 /**
  * 2 回目のビルド（`vite build --ssr <entry>`）で、リクエストごとに描くための Cloudflare Worker を作る。
  * Worker には node_modules が無いので、依存もすべて 1 つにまとめる。
+ * CSS を調べるだけのビルド（styles/plugin.js の probe）では動かさない。まとめられない依存（.node など）を使う
+ * 静的なサイトでも調べられるようにするため。
  * @returns {import("vite").Plugin}
  */
 export function workerBuild() {
   return {
     name: "hono-stack-page:worker",
-    apply: (_, env) => env.command === "build" && Boolean(env.isSsrBuild),
+    apply: (config, env) => env.command === "build" && Boolean(env.isSsrBuild) && !("honoStackPageProbe" in config),
     config: () => ({ ssr: { noExternal: true, target: "webworker" } }),
   };
 }

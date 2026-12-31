@@ -9,7 +9,7 @@
 | `/` | アイランドも React の画面もないページ。開発中の再読み込みの通知は `ViteClient` で受け取る |
 | `/lessons/hello` | プロジェクト外の MDX。YAML の frontmatter（`meta`）、見出し、相対パスの画像（SVG と WebP） |
 | `/counter` | Hono JSX のアイランドと Durable Object（`Counter`、SQLite）。アイランドのボタンで `POST /api/counter/page` を呼び出し、カウントを Durable Object に保存する |
-| `/editor` | React の画面。エントリーポイントの JS が import した CSS（`editor.css`）を、ビルド後は `ReactScreen` の `css` で読み込む |
+| `/editor` | React の画面。エントリーポイントの JS が import した CSS（`editor.css`）を、`collectCss` で最初の HTML から読み込む |
 
 ## 実行方法
 
@@ -31,6 +31,7 @@ pnpm test      # ビルドしてから E2E テストを実行
   - 見出しの一覧を取得でき、画像が読み込まれること。ビルド後は、画像がハッシュ付きのファイル名で `/assets/` から配信されること
 - アイランドが起動し、Durable Object のカウントが増え、ページを再読み込みしても保持されること
 - アイランドが import した CSS の適用
+- JavaScript を無効にした最初の表示で、コンポーネントが import した CSS（`collectCss`）が適用され、使わないコンポーネントの CSS が含まれないこと
 - React の画面がマウントされ、エントリーポイントの JS が import した CSS がビルド後も適用されること
 - アイランドの JS と React が、必要なページでだけ読み込まれること
 - 開発サーバーで、Worker 側のファイル（`src/routes/pages.tsx`）やプロジェクト外の MDX を変更すると、ページが再読み込みされること

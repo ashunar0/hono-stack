@@ -1,6 +1,7 @@
 import { assetUrl, ReactScreen } from "@ashunar0/hono-stack-page";
 import { WORKSPACE_ID, type WorkspaceProps } from "@/apps/workspace/props";
 import type { Handson } from "@/features/handson/type";
+import "./workspace-frame.css";
 
 /** 手順はここで HTML にし、エディタとプレビューは React のアプリに任せる。 */
 export function Workspace({ handson }: { handson: Handson }) {

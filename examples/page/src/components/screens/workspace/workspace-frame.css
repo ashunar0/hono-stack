@@ -1,0 +1,2 @@
+body:has(#workspace) { max-width: 90rem; }
+.workspace-frame { display: flex; flex-direction: column; height: 20rem; }

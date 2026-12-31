@@ -1,6 +1,7 @@
 import { computed, signal } from "hono/jsx/signal";
 import type { QuizProps } from "./type";
 import { solved } from "./solved";
+import "./quiz.css";
 
 /** 理解度チェック。選択すると、その場で正誤を表示する。 */
 export default function Quiz({ question, choices, answer }: QuizProps) {

@@ -19,6 +19,7 @@ export default defineConfig({
     { enforce: "pre", ...mdx({ jsxImportSource: "hono/jsx", ...mdxOptions({ frontmatter: true, importImages: true }) }) },
     honoPage({
       runtime: "cloudflare",
+      collectCss: true,
       assets: ["src/client.ts", "src/apps/editor/editor.tsx", "src/styles.css"],
     }),
     cloudflare(),

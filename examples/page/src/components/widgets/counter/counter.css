@@ -1,3 +1,4 @@
+.counter button { padding: 0.4rem 0.8rem; font: inherit; }
 .counter output {
   font-variant-numeric: tabular-nums;
 }

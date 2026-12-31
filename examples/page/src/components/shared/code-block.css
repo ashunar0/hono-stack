@@ -1,0 +1,2 @@
+.code-block { margin-inline: 0; }
+.code-block pre { overflow-x: auto; padding: 1rem; background: var(--soft); border-radius: 8px; }

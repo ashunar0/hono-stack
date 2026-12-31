@@ -28,6 +28,7 @@ pnpm test      # E2E テスト（先に pnpm build が必要）
 
 - アイランドの 3 つの起動条件と、signal による状態の共有
 - アイランドが import した CSS の適用
+- JavaScript を無効にした最初の表示で、コンポーネントが import した CSS（`collectCss`）が適用され、使わないコンポーネントの CSS が含まれないこと
 - アイランドの JS と React が、必要なページでだけ読み込まれること
 - React の画面と、サーバーでレンダリングした手順の表示
 - 静的ファイルと Worker のレスポンスの振り分け、Cookie、CSRF 対策、入力のバリデーション

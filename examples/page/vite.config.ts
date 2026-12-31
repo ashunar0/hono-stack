@@ -7,6 +7,7 @@ export default defineConfig({
   plugins: [
     honoPage({
       entry: "src/index.ts",
+      collectCss: true,
       assets: ["src/client.ts", "src/apps/workspace/workspace.tsx", "src/styles.css"],
     }),
   ],

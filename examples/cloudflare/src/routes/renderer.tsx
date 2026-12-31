@@ -1,4 +1,4 @@
-import { assetUrl, ViteClient } from "@ashunar0/hono-stack-page";
+import { assetUrl, Styles, ViteClient } from "@ashunar0/hono-stack-page";
 import { jsxRenderer } from "hono/jsx-renderer";
 
 declare module "hono" {
@@ -15,6 +15,7 @@ export const renderer = jsxRenderer(({ children, title }) => (
       <title>{title}</title>
       {/* HTML は Worker が作るので、Vite が HMR の client を差し込まない。無いと再読み込みの知らせが届かない */}
       <ViteClient />
+      <Styles />
       <link rel="stylesheet" href={assetUrl("src/styles.css")} />
       <script type="module" src={assetUrl("src/client.ts")} />
     </head>

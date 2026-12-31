@@ -30,6 +30,35 @@ async function edit(file, from, to, run) {
   }
 }
 
+/**
+ * JavaScript を止めた最初の表示で、コンポーネントが import した CSS が付いている。
+ * unused は、そのページで使わないコンポーネントの CSS の一部。
+ */
+async function checkFirstView(type, origin, pages) {
+  const browser = await type.launch();
+  for (const { path, selector, property, value, unused } of pages) {
+    // CSS の中身を読めるよう、キャッシュのない状態で開く
+    const page = await browser.newPage({ javaScriptEnabled: false });
+    const sheets = [];
+    page.on("response", (r) => r.request().resourceType() === "stylesheet" && sheets.push(r.text()));
+    const res = await page.goto(origin + path, { waitUntil: "networkidle" });
+    const css = (await res.text()) + (await Promise.all(sheets)).join();
+    const actual = await page.locator(selector).first().evaluate((el, name) => getComputedStyle(el)[name], property);
+    assert.equal(actual, value, `${path} の ${selector} に CSS が付いていない`);
+    for (const each of unused) assert.equal(css.includes(each), false, `${path} に、使わない CSS（${each}）がある`);
+    await page.close();
+  }
+  await browser.close();
+}
+
+const firstViews = [
+  // サーバーだけのコンポーネント
+  { path: "/lessons/hello", selector: ".toc", property: "borderLeftColor", value: "rgb(0, 96, 192)", unused: ["tabular-nums", ".editor"] },
+  // アイランド
+  { path: "/counter", selector: ".counter output", property: "fontVariantNumeric", value: "tabular-nums", unused: [".toc", ".editor"] },
+  { path: "/", selector: "body", property: "maxWidth", value: "768px", unused: [".toc", "tabular-nums", ".editor"] },
+];
+
 async function check(type, kind, origin) {
   const browser = await type.launch();
   const page = await browser.newPage();
@@ -131,6 +160,7 @@ async function check(type, kind, origin) {
     await h1("はじめての教材");
   }
 
+  await checkFirstView(type, origin, firstViews);
   assert.deepEqual(errors, []);
   console.log(`ok ${type.name()} ${kind}`);
   await browser.close();

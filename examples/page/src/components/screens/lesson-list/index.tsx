@@ -1,4 +1,5 @@
 import type { Lesson } from "@/features/lessons/type";
+import "./lesson-list.css";
 
 export function LessonList({ lessons }: { lessons: Lesson[] }) {
   return (

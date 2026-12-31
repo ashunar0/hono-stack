@@ -25,7 +25,7 @@ Hono でページを作るためのパッケージ。アイランド、React の
 
 | エントリーポイント | 実行環境 | エクスポート |
 |---|---|---|
-| `@ashunar0/hono-stack-page` | サーバー（Hono JSX のページ） | `ReactScreen`、`assetUrl`、`ViteClient`、型 `Start` |
+| `@ashunar0/hono-stack-page` | サーバー（Hono JSX のページ） | `ReactScreen`、`assetUrl`、`ViteClient`、`Styles`、型 `Start` |
 | `@ashunar0/hono-stack-page/client` | ブラウザ（すべてのページ） | `startIslands`、型 `IslandModules` |
 | `@ashunar0/hono-stack-page/react` | ブラウザ（React の画面があるページ） | `mountReactScreen`、`ServerHtml` |
 | `@ashunar0/hono-stack-page/vite` | `vite.config.ts` | `honoPage`、型 `HonoPageOptions`・`HonoPageNodeOptions`・`HonoPageCloudflareOptions` |
@@ -64,6 +64,7 @@ export default defineConfig({
 | アイランド | 常時 | サーバーで `*.island.tsx` を import すると、アイランドのタグでラップしたコンポーネントに置き換える |
 | hono の重複解消 | 常時 | `resolve.dedupe: ["hono"]` を設定する（「プロジェクト外の MDX」を参照） |
 | 依存の事前バンドル | `vite dev` | アイランドと React の画面が使う依存を、起動時に事前バンドルする（「依存の事前バンドル」を参照） |
+| コンポーネントの CSS | `collectCss: true` を指定したとき | コンポーネントが import した CSS を集め、ページごとに `Styles` で読み込む（「コンポーネントの CSS」を参照）。`vite build` では、CSS を調べるために、サーバー側のビルドを 1 回追加で実行する |
 | assets | `vite build` | `assets` のファイルを `assets/<ファイル名>` という固定の名前で出力する |
 | 開発サーバー | `vite dev` | `@hono/vite-dev-server` を起動する。サーバーだけで使うファイルを変更すると、ページを再読み込みする（「開発サーバーの再読み込み」を参照） |
 | 静的サイト生成 | `vite build` | `@hono/vite-ssg` を実行する。`disableSSG()` を付けたルートは出力しない。レンダリングに失敗した（ステータスが 500 の）ページがあると、ビルドを中断する |
@@ -104,6 +105,7 @@ export default defineConfig({
 | アイランド | 常時 | Node.js 構成と同じ |
 | hono の重複解消 | 常時 | Node.js 構成と同じ |
 | 依存の事前バンドル | `vite dev` | Node.js 構成と同じ |
+| コンポーネントの CSS | `collectCss: true` を指定したとき | Node.js 構成と同じ。サーバー側のビルドは、Worker を先にビルドする場合は追加しない |
 | assets | `vite build` | `assets` のファイルを、client 環境にだけ固定の名前で出力する。`build.rollupOptions` に書くと、Worker 環境のエントリーポイントまで置き換わるため |
 | 再読み込み | `vite dev` | Worker 側（client 以外の環境）のモジュールが変更されると、ページを再読み込みする。HTML は Worker が生成するため、ブラウザ側の HMR だけでは画面に反映されない |
 
@@ -168,7 +170,7 @@ void startIslands(import.meta.glob("/src/**/*.island.tsx"));
 
 #### CSS を import するアイランド
 
-アイランドのファイルで CSS や CSS Modules を import できる。ビルド後の CSS は、アイランドの JS と一緒に読み込まれる。ページの HTML に `<link>` は出力されないので、アイランドが起動するまでスタイルは適用されない。最初の表示から必要なスタイルは、`assets` に指定した CSS に書く。
+アイランドのファイルで CSS や CSS Modules を import できる。ビルド後の CSS は、アイランドの JS と一緒に読み込まれる。ページの HTML に `<link>` は出力されないので、アイランドが起動するまでスタイルは適用されない。最初の表示から必要なスタイルは、`assets` に指定した CSS に書くか、「コンポーネントの CSS」の `collectCss` を使う。
 
 Node.js 構成では、`@hono/vite-ssg` 0.3.3 が内部で開発サーバーを作り、ページをレンダリングする。このサーバーではプラグインの `buildStart` が実行されないため、そのままだと、サーバー側で CSS を import した時点で Vite の CSS の処理がエラーになり、`vite build` が失敗する。`honoPage` は、このサーバーで `buildStart` を実行してからレンダリングさせている。
 
@@ -245,6 +247,49 @@ React の画面のディレクトリには、`jsxImportSource: "react"` を設�
 
 ビルドすると、import した CSS は `assets/<エントリーポイント名>.css` に分割され、ページから読み込まないと適用されない。`css` を指定すると、ビルド後に限り、`src` の `.js` を `.css` に置き換えた URL の `<link>` を出力する。開発中は JS が `<style>` を挿入するため、`css` がなくてもスタイルが適用される点に注意。
 
+`collectCss: true` を指定している場合、`css` は不要。
+
+### コンポーネントの CSS
+
+`honoPage` に `collectCss: true` を指定し、レイアウトの `<head>` に `Styles` を置くと、コンポーネントで CSS を import するだけで、ページの最初の HTML から CSS が読み込まれる。サーバーだけでレンダリングするコンポーネント、アイランド、React の画面のどれでも同じように使える。CSS Modules にも対応している。
+
+```ts
+honoPage({ entry: "src/index.ts", collectCss: true, assets: ["src/client.ts", "src/styles.css"] })
+```
+
+```tsx
+<head>
+  <Styles />
+  <link rel="stylesheet" href={assetUrl("src/styles.css")} />
+</head>
+```
+
+```tsx
+import "./card.css";
+
+export const Card = ({ children }: PropsWithChildren) => <div class="card">{children}</div>;
+```
+
+- 読み込まれるのは、そのページで使うコンポーネントの CSS だけ。コンポーネントが別のコンポーネントを import していれば、その CSS も含む（条件によって表示しない場合も含む）
+- 順番は import した順で、依存先が先になる。レイヤーの順番を宣言する CSS は、エントリーポイントのファイルの先頭で import する。そのファイルに JSX を書いていなければ、全ページの先頭で読み込まれる
+- 4 KB 未満の CSS は `<style>` で HTML に埋め込む。基準は Vite の `build.assetsInlineLimit` で変更できる
+- CSP で `style-src` を制限している場合は、`<Styles nonce={nonce} />` で nonce を渡すか、`build.assetsInlineLimit: 0` で埋め込みを無効にする
+- Node.js 構成では、`vite build --ssr` の前に `vite build` を実行する
+
+次の場合は、使うコンポーネントを特定できないため、CSS を多めに読み込む。
+
+| 場合 | 読み込む CSS |
+|---|---|
+| `jsxRenderer` を使わず、`c.html()` でページを返す | 集めた CSS すべて |
+| JSX もコンポーネントもないファイルが、CSS を import している | 全ページで読み込む |
+| ルートのファイルで CSS を直接 import している、またはコンポーネントを props で渡している（`<Lesson Content={Content} />`） | その CSS を、同じファイルに書いたすべてのルートで読み込む |
+| ルートのファイルで、`hono/html` の `html` や `raw` を使っている | そのファイルが import した CSS を、全ページで読み込む |
+
+次の場合は、CSS が読み込まれない。
+
+- データベースに保存した HTML など、文字列になっている HTML の中のクラス。表示するコンポーネントで CSS を import する
+- Node.js 構成で、CSS を import している npm パッケージ。`ssr.noExternal` にパッケージ名を追加する
+
 ### assetUrl
 
 ページで読み込む CSS と JS の URL を返す。開発中は `/src/client.ts`（Vite が変換したファイル）、ビルド後は `/assets/client.js` になる。`honoPage` の `assets` に指定したパスと同じものを渡す。
@@ -284,6 +329,7 @@ Cloudflare 構成で `ViteClient` を使わないと、アイランドも React 
 | `src/react-screen/` | React の画面。マウント先を出力する Hono コンポーネント（`server.tsx`）、React 側のマウント処理（`client.tsx`） |
 | `src/ssg/` | 静的サイト生成と Worker のビルド、SSG 用サーバーの初期化、レンダリングの失敗時にビルドを中断する `failOnError` |
 | `src/dev-server/` | 開発サーバーの再読み込み（Node.js 構成の `handleHotUpdate` と Cloudflare 構成の `hotUpdate`）、依存の事前バンドル（`deps.js`）、`ViteClient` |
+| `src/styles/` | コンポーネントの CSS。import の解析（`inspect.js`、`graph.js`）、Vite プラグイン（`plugin.js`）、ページへの出力（`runtime.ts`）。`collectCss` を指定したときの `ReactScreen` は、`src/react-screen-with-styles.tsx` に置いている |
 | `src/assets/` | 出力ファイル名（`plugin.js`。両方の構成に対応）と URL（`url.ts`） |
 | `src/shared/` | アイランドと React の画面で共用する、props の JSON への変換（検証と Date の受け渡し）と復元 |
 

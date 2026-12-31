@@ -9,6 +9,8 @@ export type HonoPageNodeOptions = {
   entry: string;
   /** ページから読む CSS と JS（ルートからのパス）。ページの中では assetUrl に同じパスを渡す。 */
   assets: string[];
+  /** ページで使うコンポーネントが import した CSS を集め、レイアウトの Styles で読み込む。 */
+  collectCss?: boolean;
   /** @hono/vite-dev-server に渡す設定（entry 以外）。 */
   devServer?: Omit<DevServerOptions, "entry">;
   /** 静的書き出しの設定。 */
@@ -27,6 +29,8 @@ export type HonoPageCloudflareOptions = {
   runtime: "cloudflare";
   /** ページから読む CSS と JS（ルートからのパス）。ページの中では assetUrl に同じパスを渡す。 */
   assets: string[];
+  /** ページで使うコンポーネントが import した CSS を集め、レイアウトの Styles で読み込む。 */
+  collectCss?: boolean;
 };
 
 export type HonoPageOptions = HonoPageNodeOptions | HonoPageCloudflareOptions;
